@@ -6,7 +6,8 @@ import { OrderProductCards } from "@/components/admin/order-product-cards";
 import { DeleteOrderButton } from "@/components/admin/delete-order-button";
 import { OrderSaveForm } from "@/components/admin/order-save-form";
 import { Label } from "@/components/ui/label";
-import { getOrder } from "@/lib/local-db";
+import { OrdersDatabaseNotice } from "@/components/admin/orders-database-notice";
+import { getOrder, ordersRemoteError } from "@/lib/local-db";
 import { orderCustomer, orderLineItems, orderPayload } from "@/lib/order-view";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,19 @@ export default async function InquiryDetailPage({
 }) {
   const { id } = await params;
   const inquiry = await getOrder(id);
+  const remoteError = ordersRemoteError();
+  if (remoteError) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+        <Link href="/admin/inquiries" className="inline-flex min-h-10 items-center text-sm text-oxford/70 hover:text-oxford">
+          ← All orders
+        </Link>
+        <div className="mt-6">
+          <OrdersDatabaseNotice error={remoteError} />
+        </div>
+      </div>
+    );
+  }
   if (!inquiry) notFound();
 
   const payload = orderPayload(inquiry);

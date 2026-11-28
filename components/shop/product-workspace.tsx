@@ -190,8 +190,8 @@ export function ProductWorkspace({ product }: { product: Product }) {
               url: await storeOrderAsset(file),
             });
             continue;
-          } catch {
-            /* use blank mockup */
+          } catch (error) {
+            if (error instanceof Error && error.message === "Upload failed") throw error;
           }
         }
         viewMockups.push({ id: view.id, label: viewLabel(view), url: view.mockup });

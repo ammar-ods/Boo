@@ -2,10 +2,8 @@
 
 import { inquirySchema } from "@/lib/schemas/inquiry";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { saveOrder } from "@/lib/local-db";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import type { InquiryRecord } from "@/lib/inquiry-types";
 
 export type SubmitInquiryResult =
   | { ok: true; referenceCode: string; whatsappUrl: string }
@@ -43,15 +41,12 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
   try {
     const supabase = createAdminClient();
 
-    // Generate a unique reference code (e.g., BOO-1042)
-    const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const referenceCode = `#BOO-${randomNum}`;
     const id = crypto.randomUUID();
     const stamp = Date.now();
 
     // 1. Upload Mockup to Supabase Storage ('uploads' bucket)
     const mockupBuffer = Buffer.from(await mockup.arrayBuffer());
-    const mockupFileName = `orders/${referenceCode.replace('#', '')}-mockup.jpg`;
+    const mockupFileName = `orders/${id}-mockup.jpg`;
     
     const { error: mockupUploadError } = await supabase.storage
       .from("uploads")
@@ -74,7 +69,7 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
     const productionPaths: string[] = [];
     for (const file of extraViews) {
       const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const viewFileName = `orders/${referenceCode.replace("#", "")}-view-${safeName}`;
+      const viewFileName = `orders/${id}-view-${safeName}`;
       const { error: viewUploadError } = await supabase.storage
         .from("uploads")
         .upload(viewFileName, Buffer.from(await file.arrayBuffer()), {
@@ -88,7 +83,7 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
     }
     for (const file of production) {
       const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const prodFileName = `orders/${referenceCode.replace('#', '')}-${stamp}-${safeName}`;
+      const prodFileName = `orders/${id}-${stamp}-${safeName}`;
       
       const { error: prodUploadError } = await supabase.storage
         .from("uploads")
@@ -106,12 +101,9 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
     }
 
     const now = new Date().toISOString();
-    const canvasJson = safeJson(formData.get("canvasJson"));
-
-    // 3. Insert Record into Supabase 'inquiries' Table
-    const { error: dbError } = await supabase.from("inquiries").insert({
+    const order = await saveOrder({
       id,
-      reference_code: referenceCode,
+      reference_code: "",
       product_slug: parsed.data.productSlug,
       product_name: parsed.data.productName,
       customer_name: parsed.data.customerName,
@@ -124,44 +116,17 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
       quoted_price: null,
       mockup_path: mockupPath,
       production_paths: productionPaths,
-      canvas_json: canvasJson,
-      created_at: now,
-    });
-
-    const record: InquiryRecord = {
-      id,
-      reference_code: referenceCode,
-      product_slug: parsed.data.productSlug,
-      product_name: parsed.data.productName,
-      customer_name: parsed.data.customerName,
-      customer_email: parsed.data.customerEmail || null,
-      customer_phone: parsed.data.customerPhone,
-      material: parsed.data.material || "Standard",
-      quantity: parsed.data.quantity || 1,
-      notes: parsed.data.notes || null,
-      status: "pending",
-      quoted_price: null,
-      mockup_path: mockupPath,
-      production_paths: productionPaths,
-      canvas_json: canvasJson,
+      canvas_json: safeJson(formData.get("canvasJson")),
       created_at: now,
       updated_at: now,
       cleanup_requested_at: null,
-    };
-
-    if (dbError) {
-      throw new Error(`Failed to save inquiry to database: ${dbError.message}`);
-    }
-
-    if (!isSupabaseConfigured()) {
-      await saveOrder(record);
-    }
+    });
 
     return {
       ok: true,
-      referenceCode,
+      referenceCode: order.reference_code,
       whatsappUrl: buildWhatsAppUrl({
-        referenceCode,
+        referenceCode: order.reference_code,
         productName: parsed.data.productName,
         quantity: parsed.data.quantity || 1,
       }),

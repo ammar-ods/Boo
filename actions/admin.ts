@@ -11,7 +11,7 @@ import {
 } from "@/lib/admin-auth";
 import { inquiryStatusSchema } from "@/lib/schemas/inquiry";
 import { deleteOrder, getOrder, getSite, saveOrder, saveSite } from "@/lib/local-db";
-import { loc, type PromoCode, type ShopFormField } from "@/lib/site";
+import { loc, promoDay, type PromoCode, type ShopFormField } from "@/lib/site";
 
 export async function loginAdmin(formData: FormData) {
   const password = String(formData.get("password") ?? "");
@@ -169,12 +169,18 @@ function parsePromoCodes(raw: FormDataEntryValue | null, fallback: PromoCode[]):
     const parsed = JSON.parse(raw) as PromoCode[];
     if (!Array.isArray(parsed)) return fallback;
     return parsed
-      .map((item) => ({
-        id: String(item.id || crypto.randomUUID()),
-        code: String(item.code || "").trim().toUpperCase(),
-        percent: Math.min(100, Math.max(0, Number(item.percent) || 0)),
-        active: item.active !== false,
-      }))
+      .map((item) => {
+        const startsAt = promoDay(item.startsAt);
+        const endsAt = promoDay(item.endsAt);
+        return {
+          id: String(item.id || crypto.randomUUID()),
+          code: String(item.code || "").trim().toUpperCase(),
+          percent: Math.min(100, Math.max(0, Number(item.percent) || 0)),
+          active: item.active !== false,
+          ...(startsAt ? { startsAt } : {}),
+          ...(endsAt ? { endsAt } : {}),
+        };
+      })
       .filter((item) => item.code);
   } catch {
     return fallback;

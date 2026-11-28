@@ -158,6 +158,10 @@ export type PromoCode = {
   code: string;
   percent: number;
   active: boolean;
+  /** Inclusive start day, YYYY-MM-DD. Empty means no start limit. */
+  startsAt?: string;
+  /** Inclusive end day, YYYY-MM-DD. Empty means no end limit. */
+  endsAt?: string;
 };
 
 export type ShopFormField = {
@@ -1151,6 +1155,11 @@ function parseTiles(value: unknown): { title: Localized; body: Localized }[] | u
   });
 }
 
+export function promoDay(value: unknown) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "";
+}
+
 export function migrateSite(raw: unknown): SiteDocument {
   const data = (raw ?? {}) as {
     chrome?: Partial<SiteChrome>;
@@ -1248,11 +1257,15 @@ export function migrateSite(raw: unknown): SiteDocument {
               const item = row as PromoCode;
               const code = String(item.code || "").trim().toUpperCase();
               if (!code) return null;
+              const startsAt = promoDay(item.startsAt);
+              const endsAt = promoDay(item.endsAt);
               return {
                 id: String(item.id || `code-${index}`),
                 code,
                 percent: Math.min(100, Math.max(1, Number(item.percent) || 10)),
                 active: item.active !== false,
+                ...(startsAt ? { startsAt } : {}),
+                ...(endsAt ? { endsAt } : {}),
               } satisfies PromoCode;
             })
             .filter((item): item is PromoCode => Boolean(item))

@@ -1,9 +1,27 @@
-import type { Commerce, PromoCode } from "@/lib/site";
+import { promoDay, type Commerce, type PromoCode } from "@/lib/site";
+
+function calendarDay(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function promoWindowOpen(item: Pick<PromoCode, "startsAt" | "endsAt">, now = new Date()) {
+  const day = calendarDay(now);
+  const start = promoDay(item.startsAt);
+  const end = promoDay(item.endsAt);
+  if (start && day < start) return false;
+  if (end && day > end) return false;
+  return true;
+}
 
 export function matchPromo(code: string | undefined, codes: PromoCode[]) {
   const needle = (code || "").trim().toUpperCase();
   if (!needle) return null;
-  return codes.find((item) => item.active && item.code.toUpperCase() === needle) ?? null;
+  return (
+    codes.find((item) => item.active && promoWindowOpen(item) && item.code.toUpperCase() === needle) ?? null
+  );
 }
 
 export function cartBreakdown(

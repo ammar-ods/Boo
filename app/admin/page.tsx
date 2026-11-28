@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { ClipboardList, Globe, Sheet } from "lucide-react";
+import { OrdersDatabaseNotice } from "@/components/admin/orders-database-notice";
+import { listOrders, ordersRemoteError } from "@/lib/local-db";
+import { orderLineItems } from "@/lib/order-view";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 const CARDS = [
   {
@@ -22,7 +28,11 @@ const CARDS = [
   },
 ];
 
-export default function AdminHomePage() {
+export default async function AdminHomePage() {
+  const orders = await listOrders();
+  const remoteError = ordersRemoteError();
+  const recent = orders.slice(0, 6);
+
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
       <p className="font-script text-2xl text-boo-teal">studio</p>
@@ -51,6 +61,59 @@ export default function AdminHomePage() {
           );
         })}
       </div>
+
+      <section className="mt-12">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-2xl text-oxford">Recent orders</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {remoteError
+                ? "Waiting on the database."
+                : `${orders.length} ${orders.length === 1 ? "order" : "orders"} in the database. Every status is listed here.`}
+            </p>
+          </div>
+          <Link href="/admin/inquiries" className="font-heading text-sm text-oxford/70 hover:text-oxford">
+            All orders
+          </Link>
+        </div>
+        {remoteError ? (
+          <div className="mb-4">
+            <OrdersDatabaseNotice error={remoteError} />
+          </div>
+        ) : null}
+        {remoteError ? null : recent.length ? (
+          <div className="grid gap-3">
+            {recent.map((order) => {
+              const lines = orderLineItems(order);
+              const title = lines.length > 1 ? `${lines.length} products` : lines[0]?.name || order.product_name;
+              return (
+                <Link
+                  key={order.id}
+                  href={`/admin/inquiries/${order.id}`}
+                  className="flex items-center justify-between gap-4 rounded-[1.4rem] bg-white px-5 py-4 ring-1 ring-oxford/8 transition hover:bg-cream/70"
+                >
+                  <div className="min-w-0">
+                    <p className="font-heading text-sm text-boo-teal">
+                      #{String(order.reference_code || "order").replace("#", "")}
+                    </p>
+                    <p className="truncate font-heading text-lg text-oxford">{title}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {order.customer_name} · {order.customer_phone}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-heading capitalize">
+                    {order.status}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-[1.4rem] bg-white px-6 py-10 text-center text-sm text-muted-foreground ring-1 ring-oxford/8">
+            No orders in the database yet. A checkout from the shop shows up here and under Orders.
+          </div>
+        )}
+      </section>
     </div>
   );
 }

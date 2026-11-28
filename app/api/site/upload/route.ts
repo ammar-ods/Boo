@@ -14,11 +14,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing file" }, { status: 400 });
   }
   const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-  const url = await savePublicUpload(
-    "products",
-    `site-${Date.now()}.${ext}`,
-    Buffer.from(await file.arrayBuffer()),
-    file.type || undefined,
-  );
-  return NextResponse.json({ url });
+  try {
+    const url = await savePublicUpload(
+      "products",
+      `site-${Date.now()}.${ext}`,
+      Buffer.from(await file.arrayBuffer()),
+      file.type || undefined,
+    );
+    return NextResponse.json({ url });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Upload failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

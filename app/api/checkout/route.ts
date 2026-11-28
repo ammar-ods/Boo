@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBundles, getCatalogProduct, persistOrderMedia, saveOrder, nextReferenceCode, getSite } from "@/lib/local-db";
+import { getBundles, getCatalogProduct, persistOrderMedia, saveOrder, getSite } from "@/lib/local-db";
 import { cartBreakdown, matchPromo } from "@/lib/commerce";
 import { productThumbnail, sellingPrice } from "@/lib/products";
 
@@ -72,7 +72,6 @@ export async function POST(request: Request) {
     if (paymentMethod === "online" && (!body.payment?.transferPhone?.trim() || !body.payment?.receiptUrl)) {
       return NextResponse.json({ error: "Missing transfer details" }, { status: 400 });
     }
-    const reference_code = await nextReferenceCode();
     const summary = items
       .map((item) => {
         const size =
@@ -128,7 +127,7 @@ export async function POST(request: Request) {
 
     const order = await saveOrder({
       id: crypto.randomUUID(),
-      reference_code,
+      reference_code: "",
       product_slug: first?.slug ?? "cart",
       product_name: summary,
       customer_name: name,
@@ -171,7 +170,8 @@ export async function POST(request: Request) {
       cleanup_requested_at: null,
     });
     return NextResponse.json({ ref: order.reference_code });
-  } catch {
-    return NextResponse.json({ error: "Checkout failed" }, { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error && error.message === "Upload failed" ? "Upload failed" : "Checkout failed";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

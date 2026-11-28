@@ -27,6 +27,9 @@ export function OrdersFilters({
     return query ? `/admin/inquiries?${query}` : "/admin/inquiries";
   }
 
+  const allDates = !from && !to;
+  const clearHref = status === "all" ? "/admin/inquiries" : `/admin/inquiries?status=${status}`;
+
   return (
     <div className="mb-6 space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -48,6 +51,18 @@ export function OrdersFilters({
         className="flex flex-wrap items-end gap-4 rounded-[1.4rem] bg-white p-5 ring-1 ring-oxford/8"
       >
         {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Dates</span>
+          <Link
+            href={clearHref}
+            className={`rounded-full px-4 py-1.5 font-heading text-sm ${
+              allDates ? "bg-oxford text-white" : "bg-cream text-oxford ring-1 ring-oxford/10"
+            }`}
+          >
+            All
+          </Link>
+          <span className="text-xs text-muted-foreground">Optional. All is the default and hides nothing.</span>
+        </div>
         <label className="min-w-[9rem] flex-1 text-sm">
           <span className="mb-1.5 block text-muted-foreground">From</span>
           <input
@@ -67,16 +82,8 @@ export function OrdersFilters({
           />
         </label>
         <button type="submit" className="h-11 rounded-full bg-oxford px-5 font-heading text-sm text-white">
-          Filter dates
+          Apply dates
         </button>
-        {from || to ? (
-          <Link
-            href={status === "all" ? "/admin/inquiries" : `/admin/inquiries?status=${status}`}
-            className="h-11 px-2 font-heading text-sm leading-[2.75rem] text-oxford/70"
-          >
-            Clear dates
-          </Link>
-        ) : null}
       </form>
     </div>
   );

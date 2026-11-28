@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { saveOrder } from "@/lib/local-db";
 import { inquirySchema } from "@/lib/schemas/inquiry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -42,12 +43,10 @@ export async function POST(request: Request) {
       .filter((item): item is File => item instanceof File && item.size > 0);
 
     const supabase = createAdminClient();
-    const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const referenceCode = `#BOO-${randomNum}`;
     const id = crypto.randomUUID();
     const stamp = Date.now();
 
-    const mockupFileName = `orders/${referenceCode.replace("#", "")}-mockup.jpg`;
+    const mockupFileName = `orders/${id}-mockup.jpg`;
     const { error: mockupUploadError } = await supabase.storage
       .from("uploads")
       .upload(mockupFileName, Buffer.from(await mockup.arrayBuffer()), {
@@ -67,7 +66,7 @@ export async function POST(request: Request) {
     const productionPaths: string[] = [];
     for (const file of extraViews) {
       const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const viewFileName = `orders/${referenceCode.replace("#", "")}-view-${safeName}`;
+      const viewFileName = `orders/${id}-view-${safeName}`;
       const { error } = await supabase.storage
         .from("uploads")
         .upload(viewFileName, Buffer.from(await file.arrayBuffer()), {
@@ -80,7 +79,7 @@ export async function POST(request: Request) {
     }
     for (const file of production) {
       const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const prodFileName = `orders/${referenceCode.replace("#", "")}-${stamp}-${safeName}`;
+      const prodFileName = `orders/${id}-${stamp}-${safeName}`;
       const { error } = await supabase.storage
         .from("uploads")
         .upload(prodFileName, Buffer.from(await file.arrayBuffer()), {
@@ -103,9 +102,9 @@ export async function POST(request: Request) {
     }
 
     const now = new Date().toISOString();
-    const { error: dbError } = await supabase.from("inquiries").insert({
+    const order = await saveOrder({
       id,
-      reference_code: referenceCode,
+      reference_code: "",
       product_slug: parsed.data.productSlug,
       product_name: parsed.data.productName,
       customer_name: parsed.data.customerName,
@@ -120,14 +119,10 @@ export async function POST(request: Request) {
       production_paths: productionPaths,
       canvas_json: canvasJson,
       created_at: now,
+      updated_at: now,
+      cleanup_requested_at: null,
     });
-
-    if (dbError) {
-      return NextResponse.json(
-        { ok: false, error: `Failed to save inquiry to database: ${dbError.message}` },
-        { status: 500 },
-      );
-    }
+    const referenceCode = order.reference_code;
 
     return NextResponse.json({
       ok: true,

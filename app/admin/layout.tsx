@@ -13,6 +13,7 @@ const WEBSITE_LINKS = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/promo", label: "Promo" },
+  { href: "/admin/bundles", label: "Bundles" },
   { href: "/admin/forms", label: "Forms" },
   { href: "/admin/settings", label: "Settings" },
 ];
@@ -23,6 +24,7 @@ function inWebsite(pathname: string) {
     pathname.startsWith("/admin/products") ||
     pathname.startsWith("/admin/categories") ||
     pathname.startsWith("/admin/promo") ||
+    pathname.startsWith("/admin/bundles") ||
     pathname.startsWith("/admin/forms") ||
     pathname.startsWith("/admin/settings")
   );

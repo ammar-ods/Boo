@@ -13,7 +13,6 @@ import { SEED_BUNDLES, type Bundle } from "@/lib/bundles";
 const DATA_DIR = path.join(process.cwd(), "data");
 const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
 const CATALOG_FILE = path.join(DATA_DIR, "catalog.json");
-const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const UPLOADS_BUCKET = "uploads";
 
 function useSupabase() {
@@ -485,73 +484,18 @@ function normalizeInquiry(row: Record<string, unknown>): InquiryRecord {
   };
 }
 
-let memoryOrders: InquiryRecord[] = [];
-const removedOrderKeys = new Set<string>();
-const DELETED_ORDERS_FILE = path.join(DATA_DIR, "deleted-orders.json");
-const DELETED_ORDERS_OBJECT = "cms/deleted-orders.json";
-let deletedKeysLoaded = false;
+let lastRemoteOrderError: string | null = null;
 
-function isRemovedOrder(order: InquiryRecord) {
-  return (
-    removedOrderKeys.has(order.id) ||
-    (order.reference_code ? removedOrderKeys.has(order.reference_code) : false)
-  );
-}
+const ORDERS_DATABASE_SETUP = "Orders are stored in Supabase. Set SUPABASE_SERVICE_ROLE_KEY.";
 
-async function loadDeletedOrderKeys() {
-  if (deletedKeysLoaded) return;
-  deletedKeysLoaded = true;
-  const local = await readJson<string[]>(DELETED_ORDERS_FILE, []);
-  for (const key of local) {
-    if (key) removedOrderKeys.add(String(key));
-  }
-  if (!useSupabase()) return;
-  try {
-    const supabase = createAdminClient();
-    const file = await supabase.storage.from(UPLOADS_BUCKET).download(DELETED_ORDERS_OBJECT);
-    if (!file.data) return;
-    const keys = JSON.parse(await file.data.text()) as unknown;
-    if (!Array.isArray(keys)) return;
-    for (const key of keys) {
-      if (key) removedOrderKeys.add(String(key));
-    }
-  } catch {
-    /* first run or missing file */
-  }
-}
-
-async function persistDeletedOrderKeys() {
-  const keys = [...removedOrderKeys];
-  await writeJson(DELETED_ORDERS_FILE, keys);
-  if (!useSupabase()) return;
-  try {
-    const supabase = createAdminClient();
-    await ensureUploadsBucket();
-    await supabase.storage.from(UPLOADS_BUCKET).upload(
-      DELETED_ORDERS_OBJECT,
-      Buffer.from(JSON.stringify(keys), "utf8"),
-      { contentType: "application/json", upsert: true },
-    );
-  } catch {
-    /* local + in-memory still hide the row on this instance */
-  }
+export function ordersRemoteError() {
+  return lastRemoteOrderError;
 }
 
 function sortOrders(orders: InquiryRecord[]) {
   return [...orders].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
-}
-
-function mergeOrders(...lists: InquiryRecord[][]) {
-  const map = new Map<string, InquiryRecord>();
-  for (const list of lists) {
-    for (const order of list) {
-      if (!order?.id) continue;
-      map.set(order.id, order);
-    }
-  }
-  return sortOrders([...map.values()]);
 }
 
 function orderToRow(order: InquiryRecord) {
@@ -577,63 +521,67 @@ function orderToRow(order: InquiryRecord) {
   };
 }
 
+function ordersDatabaseReady() {
+  if (useSupabase() && supabaseServiceKey()) return true;
+  lastRemoteOrderError = ORDERS_DATABASE_SETUP;
+  return false;
+}
+
 export async function listOrders(): Promise<InquiryRecord[]> {
   noStore();
-  await loadDeletedOrderKeys();
-  const local = await readJson<InquiryRecord[]>(ORDERS_FILE, []);
-  let remote: InquiryRecord[] = [];
-  if (useSupabase()) {
+  if (!ordersDatabaseReady()) return [];
+  try {
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("inquiries")
       .select("*")
       .order("created_at", { ascending: false });
     if (error) {
-      if (!canUseSeedFallback(error) && !tableMissing(error)) {
-        throw new Error(`Could not load orders: ${error.message}`);
-      }
-    } else {
-      remote = (data ?? []).map((row) => normalizeInquiry(row as Record<string, unknown>));
+      lastRemoteOrderError = error.message;
+      return [];
     }
+    lastRemoteOrderError = null;
+    return sortOrders((data ?? []).map((row) => normalizeInquiry(row as Record<string, unknown>)));
+  } catch (error) {
+    lastRemoteOrderError = error instanceof Error ? error.message : "Could not load orders";
+    return [];
   }
-  return mergeOrders(memoryOrders, local, remote).filter((order) => !isRemovedOrder(order));
 }
 
 export async function getOrder(id: string) {
-  await loadDeletedOrderKeys();
+  noStore();
   const key = decodeURIComponent(id).trim();
   const ref = key.startsWith("#") ? key : `#${key.replace(/^#/, "")}`;
-  const match = (order: InquiryRecord) =>
-    order.id === key || order.reference_code === ref || order.reference_code === key;
+  if (!ordersDatabaseReady()) return undefined;
 
-  if (useSupabase()) {
-    try {
-      const supabase = createAdminClient();
-      const byId = await supabase.from("inquiries").select("*").eq("id", key).maybeSingle();
-      if (byId.data) {
-        const order = normalizeInquiry(byId.data as Record<string, unknown>);
-        if (!isRemovedOrder(order)) return order;
+  try {
+    const supabase = createAdminClient();
+    const byId = await supabase.from("inquiries").select("*").eq("id", key).maybeSingle();
+    if (byId.error && !isIgnorableDeleteError(byId.error.message)) {
+      lastRemoteOrderError = byId.error.message;
+      return undefined;
+    }
+    if (byId.data) {
+      lastRemoteOrderError = null;
+      return normalizeInquiry(byId.data as Record<string, unknown>);
+    }
+    for (const code of [ref, key]) {
+      const byRef = await supabase.from("inquiries").select("*").eq("reference_code", code).maybeSingle();
+      if (byRef.error) {
+        lastRemoteOrderError = byRef.error.message;
+        return undefined;
       }
-      if (byId.error && !canUseSeedFallback(byId.error)) throw new Error(byId.error.message);
-      const byRef = await supabase.from("inquiries").select("*").eq("reference_code", ref).maybeSingle();
       if (byRef.data) {
-        const order = normalizeInquiry(byRef.data as Record<string, unknown>);
-        if (!isRemovedOrder(order)) return order;
-      }
-      const byBare = await supabase.from("inquiries").select("*").eq("reference_code", key).maybeSingle();
-      if (byBare.data) {
-        const order = normalizeInquiry(byBare.data as Record<string, unknown>);
-        if (!isRemovedOrder(order)) return order;
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (!/invalid api key/i.test(message) && !/jwt/i.test(message) && !/service_role/i.test(message)) {
-        throw error;
+        lastRemoteOrderError = null;
+        return normalizeInquiry(byRef.data as Record<string, unknown>);
       }
     }
+    lastRemoteOrderError = null;
+    return undefined;
+  } catch (error) {
+    lastRemoteOrderError = error instanceof Error ? error.message : "Could not load order";
+    return undefined;
   }
-  const orders = await listOrders();
-  return orders.find(match);
 }
 
 export function orderAssetUrls(order: InquiryRecord) {
@@ -659,30 +607,19 @@ export function orderAssetUrls(order: InquiryRecord) {
 
 export async function deleteOrder(id: string) {
   const order = await getOrder(id);
+  if (ordersRemoteError()) throw new Error(ordersRemoteError() ?? "Could not load orders");
   if (!order) throw new Error("Order not found");
+  if (!ordersDatabaseReady()) throw new Error(ORDERS_DATABASE_SETUP);
 
-  removedOrderKeys.add(order.id);
-  if (order.reference_code) removedOrderKeys.add(order.reference_code);
-  await persistDeletedOrderKeys();
-
-  memoryOrders = memoryOrders.filter((item) => !isRemovedOrder(item));
-  const local = await readJson<InquiryRecord[]>(ORDERS_FILE, []);
-  await writeJson(
-    ORDERS_FILE,
-    local.filter((item) => !isRemovedOrder(item)),
-  );
-
-  if (useSupabase() && supabaseServiceKey()) {
-    const supabase = createAdminClient();
-    const byId = await supabase.from("inquiries").delete().eq("id", order.id);
-    if (byId.error && !isIgnorableDeleteError(byId.error.message)) {
-      console.error("Could not delete order from Supabase:", byId.error.message);
-    }
-    if (order.reference_code) {
-      const byRef = await supabase.from("inquiries").delete().eq("reference_code", order.reference_code);
-      if (byRef.error && !isIgnorableDeleteError(byRef.error.message)) {
-        console.error("Could not delete order from Supabase:", byRef.error.message);
-      }
+  const supabase = createAdminClient();
+  const byId = await supabase.from("inquiries").delete().eq("id", order.id);
+  if (byId.error && !isIgnorableDeleteError(byId.error.message)) {
+    throw new Error(`Could not delete order: ${byId.error.message}`);
+  }
+  if (order.reference_code) {
+    const byRef = await supabase.from("inquiries").delete().eq("reference_code", order.reference_code);
+    if (byRef.error && !isIgnorableDeleteError(byRef.error.message)) {
+      throw new Error(`Could not delete order: ${byRef.error.message}`);
     }
   }
 
@@ -701,46 +638,85 @@ function isIgnorableDeleteError(message: string) {
   return /invalid input syntax/i.test(message) || /uuid/i.test(message);
 }
 
-export async function saveOrder(order: InquiryRecord) {
-  await loadDeletedOrderKeys();
-  if (isRemovedOrder(order)) return order;
-  memoryOrders = mergeOrders(memoryOrders, [order]);
-  const local = await readJson<InquiryRecord[]>(ORDERS_FILE, []);
-  const wroteLocal = await writeJson(ORDERS_FILE, mergeOrders(local, memoryOrders, [order]));
+const REFERENCE_FLOOR = 1004;
 
-  if (useSupabase()) {
-    if (!supabaseServiceKey()) {
-      throw new Error(
-        "Set SUPABASE_SERVICE_ROLE_KEY so checkout orders can be saved and shown in the admin dashboard.",
-      );
-    }
-    const supabase = createAdminClient();
-    const row = orderToRow(order);
-    const { error } = await supabase.from("inquiries").upsert(row, { onConflict: "id" });
-    if (error) {
-      const retry = await supabase.from("inquiries").insert(row);
-      if (retry.error) {
-        throw new Error(
-          tableMissing(retry.error)
-            ? "The inquiries table is missing in Supabase. Run supabase/schema.sql in the SQL editor, then try checkout again."
-            : `Could not save order: ${retry.error.message}`,
-        );
-      }
-    }
-  } else if (!wroteLocal) {
-    throw new Error("Could not save this order. Configure Supabase so orders persist.");
-  }
-  return order;
+function referenceNumber(code: string) {
+  const match = code.replace("#", "").match(/BOO-(\d+)/i);
+  return match ? Number(match[1]) : 0;
 }
 
-export async function nextReferenceCode() {
+function isReferenceConflict(error: { code?: string; message?: string }) {
+  return error.code === "23505" && /reference_code/i.test(error.message || "");
+}
+
+async function nextReferenceStart() {
   const orders = await listOrders();
-  const nums = orders.map((order) => {
-    const match = order.reference_code.replace("#", "").match(/BOO-(\d+)/);
-    return match ? Number(match[1]) : 0;
-  });
-  const next = Math.max(1003, ...nums) + 1;
-  return `BOO-${next}`;
+  const problem = ordersRemoteError();
+  if (problem) throw new Error(problem);
+  return orders.reduce((max, order) => Math.max(max, referenceNumber(order.reference_code)), REFERENCE_FLOOR - 1) + 1;
+}
+
+async function claimReference(start: number) {
+  const supabase = createAdminClient();
+  await ensureUploadsBucket();
+  for (let number = start; number < start + 40; number++) {
+    const { error } = await supabase.storage.from(UPLOADS_BUCKET).upload(
+      `cms/order-seq/${number}`,
+      Buffer.from(String(number)),
+      { contentType: "text/plain", upsert: false },
+    );
+    if (!error) return number;
+    if (/already exists/i.test(error.message)) continue;
+    throw new Error(`Could not assign an order number: ${error.message}`);
+  }
+  throw new Error("Could not assign an order number");
+}
+
+async function insertWithReference(order: InquiryRecord) {
+  const supabase = createAdminClient();
+  let number = await nextReferenceStart();
+  let lastMessage = "Could not assign an order number";
+  for (let attempt = 0; attempt < 12; attempt++) {
+    number = await claimReference(number);
+    const reference_code = `BOO-${number}`;
+    const { data, error } = await supabase
+      .from("inquiries")
+      .insert(orderToRow({ ...order, reference_code }))
+      .select("*")
+      .single();
+    if (!error && data) return normalizeInquiry(data as Record<string, unknown>);
+    if (error && isReferenceConflict(error)) {
+      number += 1;
+      lastMessage = error.message;
+      continue;
+    }
+    throw new Error(
+      error && tableMissing(error)
+        ? "The inquiries table is missing in Supabase. Run supabase/schema.sql in the SQL editor, then try checkout again."
+        : `Could not save order: ${error?.message || lastMessage}`,
+    );
+  }
+  throw new Error(`Could not save order: ${lastMessage}`);
+}
+
+export async function saveOrder(order: InquiryRecord) {
+  if (!ordersDatabaseReady()) throw new Error(ORDERS_DATABASE_SETUP);
+  if (!order.reference_code) return insertWithReference(order);
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("inquiries")
+    .upsert(orderToRow(order), { onConflict: "id" })
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error(
+      tableMissing(error)
+        ? "The inquiries table is missing in Supabase. Run supabase/schema.sql in the SQL editor, then try checkout again."
+        : `Could not save order: ${error.message}`,
+    );
+  }
+  return data ? normalizeInquiry(data as Record<string, unknown>) : order;
 }
 
 function contentTypeFor(filename: string) {
@@ -797,8 +773,9 @@ export async function savePublicUpload(
         return publicUrlData.publicUrl;
       }
     } catch {
-      /* fall through to disk / data URL */
+      throw new Error("Upload failed");
     }
+    throw new Error("Upload failed");
   }
 
   try {
@@ -809,7 +786,7 @@ export async function savePublicUpload(
     await writeFile(full, bytes);
     return relative;
   } catch {
-    return `data:${type};base64,${bytes.toString("base64")}`;
+    throw new Error("Upload failed");
   }
 }
 
@@ -922,14 +899,90 @@ export async function saveSite(site: SiteDocument): Promise<{ site: SiteDocument
   return { site: migrated, persist: wroteLocal ? "local" : "memory" };
 }
 
+const BUNDLES_OBJECT = "cms/bundles.json";
+
+function normalizeBundles(value: unknown): Bundle[] {
+  if (!Array.isArray(value)) return [];
+  const bundles: Bundle[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== "object") continue;
+    const item = row as Bundle;
+    const slug = String(item.slug || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-|-$/g, "");
+    if (!slug) continue;
+    const name = String(item.name || "").trim() || slug;
+    bundles.push({
+      slug,
+      name,
+      nameAr: String(item.nameAr || "").trim() || name,
+      tagline: String(item.tagline || ""),
+      taglineAr: String(item.taglineAr || ""),
+      productSlugs: Array.isArray(item.productSlugs)
+        ? item.productSlugs.map((slug) => String(slug).trim()).filter(Boolean)
+        : [],
+      priceEgp: Math.max(0, Number(item.priceEgp) || 0),
+      image: String(item.image || ""),
+    });
+  }
+  return bundles;
+}
+
+async function localBundleSeed() {
+  const stored = normalizeBundles(await readJson<unknown>(BUNDLES_FILE, null));
+  return stored.length ? stored : SEED_BUNDLES;
+}
+
+function bundleMissing(error: { message?: string; statusCode?: string | number } | null) {
+  if (!error) return false;
+  const status = String(error.statusCode ?? "");
+  return status === "404" || /not found|does not exist/i.test(error.message || "");
+}
+
+async function readRemoteBundles(): Promise<Bundle[] | null> {
+  const supabase = createAdminClient();
+  const file = await supabase.storage.from(UPLOADS_BUCKET).download(BUNDLES_OBJECT);
+  if (file.error) {
+    if (bundleMissing(file.error)) return null;
+    throw new Error("Could not load bundles");
+  }
+  if (!file.data) return null;
+  return normalizeBundles(JSON.parse(await file.data.text()) as unknown);
+}
+
+async function writeRemoteBundles(bundles: Bundle[]) {
+  const supabase = createAdminClient();
+  await ensureUploadsBucket();
+  const { error } = await supabase.storage.from(UPLOADS_BUCKET).upload(
+    BUNDLES_OBJECT,
+    Buffer.from(JSON.stringify(bundles), "utf8"),
+    { contentType: "application/json", upsert: true },
+  );
+  if (error) throw new Error("Could not save bundles");
+}
+
 export async function getBundles() {
   noStore();
-  const stored = await readJson<Bundle[] | null>(BUNDLES_FILE, null);
-  if (!stored?.length) {
-    await writeJson(BUNDLES_FILE, SEED_BUNDLES);
-    return SEED_BUNDLES;
+  if (useSupabase() && supabaseServiceKey()) {
+    const remote = await readRemoteBundles();
+    if (remote) return remote;
+    const seeded = await localBundleSeed();
+    await writeRemoteBundles(seeded);
+    return seeded;
   }
-  return stored;
+  return localBundleSeed();
+}
+
+export async function saveBundles(bundles: Bundle[]) {
+  const next = normalizeBundles(bundles);
+  if (useSupabase() && supabaseServiceKey()) {
+    await writeRemoteBundles(next);
+    return next;
+  }
+  await writeJson(BUNDLES_FILE, next);
+  return next;
 }
 
 const FINANCE_FILE = path.join(DATA_DIR, "finance.json");

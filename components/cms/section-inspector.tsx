@@ -901,7 +901,7 @@ function ImageUpload({
           const response = await fetch("/api/site/upload", { method: "POST", body: data });
           const payload = (await response.json()) as { url?: string; error?: string };
           if (!response.ok || !payload.url) {
-            toast.error(payload.error || "Could not upload image");
+            toast.error(payload.error || "Upload failed");
             return;
           }
           onChange(payload.url);

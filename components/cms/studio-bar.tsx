@@ -488,7 +488,7 @@ async function uploadChromeFile(file: File) {
   const response = await fetch("/api/site/upload", { method: "POST", body: data });
   const payload = (await response.json()) as { url?: string; error?: string };
   if (!response.ok || !payload.url) {
-    toast.error(payload.error || "Could not upload image");
+    toast.error(payload.error || "Upload failed");
     return "";
   }
   return payload.url;
@@ -1010,8 +1010,12 @@ function CatalogSectionsEditor({
                   const data = new FormData();
                   data.set("file", file);
                   const response = await fetch("/api/site/upload", { method: "POST", body: data });
-                  const payload = (await response.json()) as { url?: string };
-                  if (payload.url) patch(index, { image: payload.url });
+                  const payload = (await response.json()) as { url?: string; error?: string };
+                  if (!response.ok || !payload.url) {
+                    toast.error(payload.error || "Upload failed");
+                    return;
+                  }
+                  patch(index, { image: payload.url });
                 }}
               />
             </label>

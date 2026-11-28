@@ -101,7 +101,7 @@ export function PromoForm({
             const response = await fetch("/api/site/upload", { method: "POST", body: data });
             const payload = (await response.json()) as { url?: string; error?: string };
             if (!response.ok || !payload.url) {
-              toast.error(payload.error || "Could not upload");
+              toast.error(payload.error || "Upload failed");
               return;
             }
             setImageUrl(payload.url);
@@ -125,48 +125,85 @@ export function PromoForm({
       <div className="space-y-3">
         <p className="text-sm font-medium">Promo codes</p>
         {promoCodes.map((item, index) => (
-          <div key={item.id} className="grid gap-2 rounded-2xl bg-cream/80 p-3 sm:grid-cols-[1fr_5rem_auto_auto]">
-            <input
-              value={item.code}
-              onChange={(event) =>
-                setPromoCodes((rows) =>
-                  rows.map((row, i) => (i === index ? { ...row, code: event.target.value.toUpperCase() } : row)),
-                )
-              }
-              placeholder="CODE"
-              className="h-10 rounded-full border border-input bg-white px-3 font-mono text-sm"
-            />
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={item.percent}
-              onChange={(event) =>
-                setPromoCodes((rows) =>
-                  rows.map((row, i) => (i === index ? { ...row, percent: Number(event.target.value) || 0 } : row)),
-                )
-              }
-              className="h-10 rounded-full border border-input bg-white px-3 text-sm"
-            />
-            <label className="flex items-center gap-2 text-sm">
+          <div key={item.id} className="space-y-2 rounded-2xl bg-cream/80 p-3">
+            <div className="grid gap-2 sm:grid-cols-[1fr_5rem_auto_auto]">
               <input
-                type="checkbox"
-                checked={item.active}
+                value={item.code}
                 onChange={(event) =>
                   setPromoCodes((rows) =>
-                    rows.map((row, i) => (i === index ? { ...row, active: event.target.checked } : row)),
+                    rows.map((row, i) => (i === index ? { ...row, code: event.target.value.toUpperCase() } : row)),
                   )
                 }
+                placeholder="CODE"
+                className="h-10 rounded-full border border-input bg-white px-3 font-mono text-sm"
               />
-              Active
-            </label>
-            <button
-              type="button"
-              className="text-sm text-red-700"
-              onClick={() => setPromoCodes((rows) => rows.filter((_, i) => i !== index))}
-            >
-              Remove
-            </button>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={item.percent}
+                onChange={(event) =>
+                  setPromoCodes((rows) =>
+                    rows.map((row, i) => (i === index ? { ...row, percent: Number(event.target.value) || 0 } : row)),
+                  )
+                }
+                className="h-10 rounded-full border border-input bg-white px-3 text-sm"
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={item.active}
+                  onChange={(event) =>
+                    setPromoCodes((rows) =>
+                      rows.map((row, i) => (i === index ? { ...row, active: event.target.checked } : row)),
+                    )
+                  }
+                />
+                Active
+              </label>
+              <button
+                type="button"
+                className="text-sm text-red-700"
+                onClick={() => setPromoCodes((rows) => rows.filter((_, i) => i !== index))}
+              >
+                Remove
+              </button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="text-xs text-muted-foreground">
+                Starts
+                <input
+                  type="date"
+                  value={item.startsAt || ""}
+                  onChange={(event) =>
+                    setPromoCodes((rows) =>
+                      rows.map((row, i) =>
+                        i === index ? { ...row, startsAt: event.target.value || undefined } : row,
+                      ),
+                    )
+                  }
+                  className="mt-1 h-10 w-full rounded-full border border-input bg-white px-3 text-sm text-oxford"
+                />
+              </label>
+              <label className="text-xs text-muted-foreground">
+                Ends
+                <input
+                  type="date"
+                  value={item.endsAt || ""}
+                  onChange={(event) =>
+                    setPromoCodes((rows) =>
+                      rows.map((row, i) =>
+                        i === index ? { ...row, endsAt: event.target.value || undefined } : row,
+                      ),
+                    )
+                  }
+                  className="mt-1 h-10 w-full rounded-full border border-input bg-white px-3 text-sm text-oxford"
+                />
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Optional. The code applies on these days, including the end date. Leave both empty and it stays open until you turn Active off.
+            </p>
           </div>
         ))}
         <button

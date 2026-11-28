@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { DeleteOrderButton } from "@/components/admin/delete-order-button";
+import { OrdersDatabaseNotice } from "@/components/admin/orders-database-notice";
 import { OrdersFilters } from "@/components/admin/orders-filters";
-import { listOrders } from "@/lib/local-db";
+import { listOrders, ordersRemoteError } from "@/lib/local-db";
 import { orderLineItems } from "@/lib/order-view";
 import type { InquiryStatus } from "@/lib/schemas/inquiry";
 
@@ -24,6 +25,7 @@ export default async function InquiriesPage({
   const { status, from = "", to = "" } = await searchParams;
   const current = (status as InquiryStatus | "all") || "all";
   const all = await listOrders();
+  const remoteError = ordersRemoteError();
   const rows = all.filter((row) => {
     if (current !== "all" && row.status !== current) return false;
     const stamp = dayStamp(row.created_at);
@@ -46,6 +48,12 @@ export default async function InquiriesPage({
           {rows.length} shown
         </p>
       </div>
+
+      {remoteError ? (
+        <div className="mb-6">
+          <OrdersDatabaseNotice error={remoteError} />
+        </div>
+      ) : null}
 
       <OrdersFilters status={current} from={from} to={to} />
 
@@ -76,7 +84,7 @@ export default async function InquiriesPage({
                 <div className="flex min-w-0 flex-1 flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-heading text-base text-boo-teal">
-                      #{row.reference_code.replace("#", "")}
+                      #{String(row.reference_code || "order").replace("#", "")}
                     </p>
                     <p className="mt-1 truncate font-heading text-xl text-oxford">{title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -102,7 +110,11 @@ export default async function InquiriesPage({
         })}
         {rows.length === 0 ? (
           <div className="rounded-[1.6rem] bg-white px-6 py-14 text-center text-muted-foreground ring-1 ring-oxford/8">
-            No orders in this filter yet. Customizer inquiries land here automatically.
+            {remoteError
+              ? "No orders are listed until the database responds."
+              : current === "all" && !from && !to
+                ? "No orders in the database yet."
+                : "No orders in this filter. Dates are optional — All shows every order."}
           </div>
         ) : null}
       </div>

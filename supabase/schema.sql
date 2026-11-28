@@ -29,6 +29,9 @@ create table if not exists public.inquiries (
 
 create index if not exists inquiries_status_idx on public.inquiries (status, created_at desc);
 
+-- Existing projects created the table before this unique rule. Re-running this file adds it.
+create unique index if not exists inquiries_reference_code_key on public.inquiries (reference_code);
+
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql

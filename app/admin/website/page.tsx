@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FolderOpen, Gift, LayoutTemplate, Package, SlidersHorizontal, Tags } from "lucide-react";
+import { FolderOpen, Gift, LayoutTemplate, Package, Shapes, SlidersHorizontal, Tags } from "lucide-react";
 
 const LINKS = [
   {
@@ -19,6 +19,12 @@ const LINKS = [
     title: "Categories",
     body: "Shop filters, category pages, and Discipline tiles.",
     icon: Tags,
+  },
+  {
+    href: "/admin/bundles",
+    title: "Bundles",
+    body: "Ready packs, their products, price, and photo. Saved for both admins and the live shop.",
+    icon: Shapes,
   },
   {
     href: "/admin/promo",
