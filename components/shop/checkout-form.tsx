@@ -201,16 +201,16 @@ export function CheckoutForm({
       return;
     }
     const dest = leaveHref();
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      startRouteLoading();
-      router.replace(dest);
-    };
-    window.addEventListener("popstate", finish, { once: true });
-    window.setTimeout(finish, 120);
     window.history.go(-2);
+    window.setTimeout(() => {
+      if (!window.location.pathname.startsWith("/checkout")) return;
+      window.history.back();
+      window.setTimeout(() => {
+        if (!window.location.pathname.startsWith("/checkout")) return;
+        startRouteLoading();
+        router.replace(dest);
+      }, 250);
+    }, 250);
   }
 
   useEffect(() => {
