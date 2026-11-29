@@ -10,12 +10,36 @@ import type { GalleryItem } from "@/lib/site";
 const SLIDE_MS = 520;
 const SWIPE_PX = 48;
 
-function SlideImage({ item }: { item: GalleryItem }) {
+function SlideImage({
+  item,
+  priority,
+  onLoad,
+}: {
+  item: GalleryItem;
+  priority?: boolean;
+  onLoad?: () => void;
+}) {
   return (
     <div className="absolute inset-0">
-      <ResponsiveImg src={item.src} srcMobile={item.srcMobile} className="absolute inset-0 h-full w-full object-cover" />
+      <ResponsiveImg
+        src={item.src}
+        srcMobile={item.srcMobile}
+        className="absolute inset-0 h-full w-full object-cover"
+        priority={priority}
+        onLoad={onLoad}
+      />
     </div>
   );
+}
+
+function preloadSlide(item: GalleryItem | undefined) {
+  if (!item || typeof window === "undefined") return;
+  const mobile = window.matchMedia("(max-width: 767px)").matches;
+  const url = (mobile && item.srcMobile?.trim()) || item.src?.trim() || item.srcMobile?.trim();
+  if (!url) return;
+  const image = new Image();
+  image.decoding = "async";
+  image.src = url;
 }
 
 function openHref(router: ReturnType<typeof useRouter>, href?: string) {
@@ -35,6 +59,7 @@ export function BannerSlideshow({
   aspect,
   rounded,
   intervalMs,
+  priority = false,
 }: {
   items: GalleryItem[];
   height: number;
@@ -42,6 +67,7 @@ export function BannerSlideshow({
   aspect: string;
   rounded: boolean;
   intervalMs: number;
+  priority?: boolean;
 }) {
   const router = useRouter();
   const slides = items.filter((item) => item.src || item.srcMobile);
@@ -127,7 +153,14 @@ export function BannerSlideshow({
         </div>
       ) : null}
       <div key={`in-${active}`} className={`cms-banner-slide absolute inset-0 z-[1] ${outgoing ? incomingClass : ""}`}>
-        <SlideImage item={current} />
+        <SlideImage
+          item={current}
+          priority={priority && active === 0 && leaving === null}
+          onLoad={() => {
+            if (slides.length < 2) return;
+            preloadSlide(slides[(activeRef.current + 1) % slides.length]);
+          }}
+        />
       </div>
       <button
         type="button"

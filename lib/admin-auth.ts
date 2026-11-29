@@ -1,4 +1,6 @@
 const COOKIE = "boo_admin_session";
+const MARKER = "boo_admin";
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 function secret() {
   return (
@@ -28,6 +30,20 @@ async function hmac(message: string) {
 
 export function adminCookieName() {
   return COOKIE;
+}
+
+export function adminMarkerName() {
+  return MARKER;
+}
+
+export function adminAuthCookieOptions(httpOnly: boolean) {
+  return {
+    httpOnly,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_MAX_AGE,
+  };
 }
 
 export async function createAdminSessionToken() {

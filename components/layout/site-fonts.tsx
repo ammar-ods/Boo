@@ -13,6 +13,7 @@ export function SiteFonts() {
   const primary = locale === "ar" ? arabic : latin;
   const secondary = locale === "ar" ? latin : arabic;
   const stack = fontStack(primary, secondary);
+  const href = googleFontsHref([latin, arabic]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -23,11 +24,16 @@ export function SiteFonts() {
     root.style.setProperty("--footer-font-size", `${site.chrome.footerFontSize ?? 14}px`);
   }, [site.chrome.announcementFontSize, site.chrome.footerFontSize, site.chrome.navFontSize, stack]);
 
-  return (
-    <>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href={googleFontsHref([latin, arabic])} />
-    </>
-  );
+  useEffect(() => {
+    const existing = document.getElementById("site-fonts");
+    const link = existing instanceof HTMLLinkElement ? existing : document.createElement("link");
+    if (!(existing instanceof HTMLLinkElement)) {
+      link.id = "site-fonts";
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+    if (link.href !== href) link.href = href;
+  }, [href]);
+
+  return null;
 }

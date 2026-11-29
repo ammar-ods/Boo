@@ -6,7 +6,7 @@ import {
   supabaseAnonKey,
 } from "./env";
 
-export function createAdminClient() {
+export function createAdminClient(options?: { storefront?: boolean }) {
   if (!isSupabaseConfigured()) {
     throw new Error("Supabase is not configured");
   }
@@ -15,7 +15,12 @@ export function createAdminClient() {
   return createClient(supabaseUrl(), key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
-      fetch: (url, options) => fetch(url, { ...options, cache: "no-store" }),
+      fetch: (url, init) => {
+        if (!options?.storefront) return fetch(url, { ...init, cache: "no-store" });
+        const nextInit = { ...(init ?? {}) };
+        delete nextInit.cache;
+        return fetch(url, { ...nextInit, next: { revalidate: 60, tags: ["storefront"] } });
+      },
     },
   });
 }

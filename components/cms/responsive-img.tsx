@@ -3,33 +3,40 @@ export function ResponsiveImg({
   srcMobile,
   className,
   alt = "",
+  priority = false,
+  onLoad,
 }: {
   src?: string;
   srcMobile?: string;
   className?: string;
   alt?: string;
+  priority?: boolean;
+  onLoad?: () => void;
 }) {
   const desktop = src?.trim() || "";
   const mobile = srcMobile?.trim() || "";
-  if (!desktop && !mobile) return null;
-  if (!mobile || mobile === desktop) {
+  const fallback = desktop || mobile;
+  if (!fallback) return null;
+  const shared = {
+    alt,
+    className,
+    draggable: false as const,
+    loading: priority ? ("eager" as const) : ("lazy" as const),
+    fetchPriority: priority ? ("high" as const) : ("low" as const),
+    decoding: "async" as const,
+    onLoad,
+  };
+  if (!mobile || !desktop || mobile === desktop) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={desktop || mobile} alt={alt} className={className} draggable={false} />
-    );
-  }
-  if (!desktop) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={mobile} alt={alt} className={className} draggable={false} />
+      <img src={fallback} {...shared} />
     );
   }
   return (
-    <>
+    <picture>
+      <source media="(max-width: 767px)" srcSet={mobile} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={mobile} alt={alt} className={`${className ?? ""} md:hidden`} draggable={false} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={desktop} alt={alt} className={`${className ?? ""} hidden md:block`} draggable={false} />
-    </>
+      <img src={desktop} {...shared} />
+    </picture>
   );
 }

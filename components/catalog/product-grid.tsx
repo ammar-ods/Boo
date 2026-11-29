@@ -116,7 +116,19 @@ export function ProductGrid({
   );
 
   if (compact) {
-    return grid;
+    return (
+      <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+        {items.map((product) => (
+          <ProductCard
+            key={product.slug}
+            product={product}
+            layout={layout}
+            cardRounded={cardRounded}
+            thumbRounded={thumbRounded}
+          />
+        ))}
+      </div>
+    );
   }
 
   const showingVars = { shown: shownCount, total: items.length };

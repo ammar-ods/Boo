@@ -1,19 +1,20 @@
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { cookies } from "next/headers";
 import { EnsureCmsPage } from "@/components/cms/ensure-cms-page";
 import { SiteCanvas } from "@/components/cms/site-canvas";
 import { adminCookieName, isValidAdminSession } from "@/lib/admin-auth";
-import { getBundles, getLiveCatalog, getSite } from "@/lib/local-db";
+import { getBundles, getSite } from "@/lib/local-db";
+import { productsForSections } from "@/lib/storefront-products";
 import { pageSlugify, pick, RESERVED_PAGE_SLUGS } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 async function adminSession() {
   try {
     const token = (await cookies()).get(adminCookieName())?.value;
     return await isValidAdminSession(token);
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return false;
   }
 }
@@ -28,9 +29,9 @@ export default async function CmsPageView({
   if (!slug || RESERVED_PAGE_SLUGS.has(slug)) notFound();
   const site = await getSite();
   const page = site.pages.find((item) => item.slug === slug);
-  const isAdmin = await adminSession();
-  if (!isAdmin && (!page || !page.visible)) notFound();
-  const [products, bundles] = await Promise.all([getLiveCatalog(), getBundles()]);
+  if (!page?.visible && !(await adminSession())) notFound();
+  const bundles = await getBundles();
+  const products = await productsForSections(page?.sections ?? [], bundles);
   return (
     <>
       <EnsureCmsPage slug={slug} />

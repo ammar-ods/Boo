@@ -73,8 +73,8 @@ export function googleFontsHref(fonts: SiteFont[]) {
   const query = unique
     .map((item) =>
       item.script === "arabic"
-        ? `family=${encodeURIComponent(item.google)}:wght@400;500;600;700`
-        : `family=${encodeURIComponent(item.google)}:ital,wght@0,400;0,500;0,600;0,700;1,400`,
+        ? `family=${encodeURIComponent(item.google)}:wght@400;600;700`
+        : `family=${encodeURIComponent(item.google)}:ital,wght@0,400;0,600;0,700;1,400`,
     )
     .join("&");
   return `https://fonts.googleapis.com/css2?${query}&display=swap`;

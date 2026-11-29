@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { adminCookieName, isValidAdminSession } from "@/lib/admin-auth";
+import { adminAuthCookieOptions, adminCookieName, adminMarkerName, isValidAdminSession } from "@/lib/admin-auth";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -9,7 +9,11 @@ export async function middleware(request: NextRequest) {
 
   const token = request.cookies.get(adminCookieName())?.value;
   if (await isValidAdminSession(token)) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (request.cookies.get(adminMarkerName())?.value !== "1") {
+      response.cookies.set(adminMarkerName(), "1", adminAuthCookieOptions(false));
+    }
+    return response;
   }
 
   const login = request.nextUrl.clone();

@@ -23,6 +23,7 @@ export type CartItem = {
   kind: "product" | "bundle";
   custom?: boolean;
   dimensions?: { length: string; width: string };
+  printText?: string;
   mockup?: string;
   viewMockups?: CartDesignFile[];
   uploads?: CartDesignFile[];
@@ -47,8 +48,11 @@ export const useCart = create<CartState>()(
           (row) =>
             row.slug === item.slug &&
             row.color === item.color &&
+            (row.printText || "") === (item.printText || "") &&
             !item.mockup &&
             !row.mockup &&
+            !item.uploads?.length &&
+            !row.uploads?.length &&
             !item.viewMockups?.length &&
             !row.viewMockups?.length,
         );

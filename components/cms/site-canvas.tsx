@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { GiftSetsBanner } from "@/components/home/gift-sets-banner";
@@ -15,8 +16,6 @@ import type { Bundle } from "@/lib/bundles";
 import { EditableCopy } from "@/components/cms/editable-copy";
 import { PageProducts } from "@/components/cms/page-products";
 import { CartSuggestions } from "@/components/shop/cart-suggestions";
-import { SectionInspector } from "@/components/cms/section-inspector";
-import { SectionTypeMenu } from "@/components/cms/section-type-menu";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import type { Product } from "@/lib/products";
@@ -32,12 +31,24 @@ import {
   type SiteSection,
 } from "@/lib/site";
 
+const SectionInspector = dynamic(
+  () => import("@/components/cms/section-inspector").then((mod) => mod.SectionInspector),
+  { ssr: false },
+);
+const SectionTypeMenu = dynamic(
+  () => import("@/components/cms/section-type-menu").then((mod) => mod.SectionTypeMenu),
+  { ssr: false },
+);
+
 export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bundles?: Bundle[] }) {
   const { editing, selectedId, setSelectedId, patchSection, moveSection, removeSection, addSection, pageSections, pageKey } =
     useEdit();
   const { locale } = useI18n();
   const [insertFor, setInsertFor] = useState<string | null>(null);
   const visible = editing ? pageSections : pageSections.filter((section) => section.visible);
+  const firstBannerId =
+    visible.find((section) => section.type === "slideshow")?.id ??
+    visible.find((section) => section.type === "banner")?.id;
   const isHome = !pageKey || pageKey === "home";
   const hasProducts = visible.some((section) => section.type === "products");
   const hasCollections = visible.some((section) => section.type === "collections");
@@ -167,6 +178,7 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
             bundles={bundles}
             locale={locale}
             index={visible.indexOf(section)}
+            priority={section.id === firstBannerId}
           />
         </div>
         {isHome && section.type === "giftsets" ? <HowToOrder /> : null}
@@ -219,6 +231,7 @@ function SectionMedia({
   rounded,
   href,
   aspect,
+  priority = false,
 }: {
   src?: string;
   srcMobile?: string;
@@ -228,6 +241,7 @@ function SectionMedia({
   rounded?: boolean;
   href?: string;
   aspect?: string;
+  priority?: boolean;
 }) {
   const inset = bleed && rounded;
   const imgW = bleed ? 100 : Math.min(100, Math.max(20, widthPct));
@@ -244,6 +258,7 @@ function SectionMedia({
       <ResponsiveImg
         src={src}
         srcMobile={srcMobile}
+        priority={priority}
         className={`cms-media-img ${rounded ? "rounded-[20px] sm:rounded-[28px]" : ""}`}
       />
     </div>
@@ -304,7 +319,7 @@ function SectionShell({
   index: number;
   children: React.ReactNode;
   className?: string;
-  cover?: { src?: string; srcMobile?: string; height: number; href?: string };
+  cover?: { src?: string; srcMobile?: string; height: number; href?: string; priority?: boolean };
 }) {
   const surface = sectionSurface(section.style);
   const padTop = Math.max(0, section.style.paddingTop ?? section.style.paddingY ?? 48);
@@ -342,10 +357,10 @@ function SectionShell({
             <div className="absolute inset-0">
               {cover.href ? (
                 <Link href={cover.href} className="absolute inset-0">
-                  <ResponsiveImg src={cover.src} srcMobile={cover.srcMobile} className="absolute inset-0 h-full w-full object-cover object-top" />
+                  <ResponsiveImg src={cover.src} srcMobile={cover.srcMobile} priority={cover.priority} className="absolute inset-0 h-full w-full object-cover object-top" />
                 </Link>
               ) : (
-                <ResponsiveImg src={cover.src} srcMobile={cover.srcMobile} className="absolute inset-0 h-full w-full object-cover object-top" />
+                <ResponsiveImg src={cover.src} srcMobile={cover.srcMobile} priority={cover.priority} className="absolute inset-0 h-full w-full object-cover object-top" />
               )}
             </div>
             <div className="pointer-events-none absolute inset-0 bg-oxford/35" />
@@ -363,12 +378,14 @@ function SectionView({
   bundles,
   locale,
   index = 0,
+  priority = false,
 }: {
   section: SiteSection;
   products: Product[];
   bundles: Bundle[];
   locale: string;
   index?: number;
+  priority?: boolean;
 }) {
   const { pageKey, site } = useEdit();
   const fontSize = section.style.fontSize ?? 36;
@@ -453,6 +470,7 @@ function SectionView({
           aspect={aspect || "5 / 2"}
           rounded={Boolean(section.style.imageRounded)}
           intervalMs={8000}
+          priority={priority}
         />
         {pick(section.content.title, locale) || pick(section.content.body, locale) || actions ? (
           <div className={`cms-copy pt-5 sm:pt-6 ${centered ? "text-center" : "text-start"}`}>
@@ -474,6 +492,7 @@ function SectionView({
           aspect={aspect || "5 / 2"}
           rounded={Boolean(section.style.imageRounded)}
           intervalMs={section.style.intervalMs ?? 2000}
+          priority={priority}
         />
       </SectionShell>
     );
@@ -538,14 +557,14 @@ function SectionView({
     );
     if (placement === "cover" && showImage) {
       return (
-        <SectionShell section={section} index={index} cover={{ src: image, srcMobile: imageMobile, height, href: imageHref }}>
+        <SectionShell section={section} index={index} cover={{ src: image, srcMobile: imageMobile, height, href: imageHref, priority }}>
           <div className="cms-copy relative z-10">{inner}</div>
         </SectionShell>
       );
     }
     if ((placement === "start" || placement === "end") && showImage) {
       const imageCol = (
-        <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} rounded={rounded} href={imageHref} aspect={aspect} />
+        <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
       );
       return (
         <SectionShell section={section} index={index}>
@@ -560,13 +579,13 @@ function SectionView({
     return (
       <SectionShell section={section} index={index} className="border-y border-oxford/8">
         {placement === "bleed" && showImage ? (
-          <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} bleed rounded={rounded} href={imageHref} aspect={aspect} />
+          <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} bleed rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
         ) : null}
         <div className={`cms-copy ${placement === "bleed" && showImage ? "pt-5 sm:pt-6" : ""}`}>
           {inner}
           {placement === "below" && showImage ? (
             <div className={`mt-5 ${centered ? "flex justify-center" : ""} sm:mt-6`}>
-              <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={widthPct} rounded={rounded} href={imageHref} aspect={aspect} />
+              <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={widthPct} rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
             </div>
           ) : null}
         </div>
@@ -647,7 +666,7 @@ function SectionView({
 
   if (placement === "cover" && showImage) {
     return (
-      <SectionShell section={section} index={index} cover={{ src: image, srcMobile: imageMobile, height, href: imageHref }}>
+      <SectionShell section={section} index={index} cover={{ src: image, srcMobile: imageMobile, height, href: imageHref, priority }}>
         <div className={`cms-copy relative z-10 ${centered ? "text-center" : "text-start"}`}>
           {copy}
           {actions}
@@ -658,7 +677,7 @@ function SectionView({
 
   if ((placement === "start" || placement === "end") && showImage) {
     const imageCol = (
-      <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} rounded={rounded} href={imageHref} aspect={aspect} />
+      <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
     );
     return (
       <SectionShell section={section} index={index}>
@@ -677,13 +696,13 @@ function SectionView({
   return (
     <SectionShell section={section} index={index}>
       {placement === "bleed" && showImage ? (
-        <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} bleed rounded={rounded} href={imageHref} aspect={aspect} />
+        <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={100} bleed rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
       ) : null}
       <div className={`cms-copy ${placement === "bleed" && showImage ? "pt-5 sm:pt-6" : ""} ${centered ? "text-center" : "text-start"}`}>
         {copy}
         {placement === "below" && showImage ? (
           <div className={`mt-5 ${centered ? "flex justify-center" : ""} sm:mt-6`}>
-            <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={widthPct} rounded={rounded} href={imageHref} aspect={aspect} />
+            <SectionMedia src={image} srcMobile={imageMobile} height={height} widthPct={widthPct} rounded={rounded} href={imageHref} aspect={aspect} priority={priority} />
           </div>
         ) : null}
         {actions}

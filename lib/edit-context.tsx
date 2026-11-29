@@ -68,6 +68,11 @@ type EditContextValue = {
 };
 
 const EditContext = createContext<EditContextValue | null>(null);
+const ADMIN_MARKER = "boo_admin=1";
+
+function browserHasAdminMarker() {
+  return document.cookie.split("; ").includes(ADMIN_MARKER);
+}
 
 function cloneSite(site: SiteDocument): SiteDocument {
   return structuredClone(migrateSite(site));
@@ -83,20 +88,26 @@ function mapNavTree(links: NavLink[], map: (link: NavLink) => NavLink | null): N
 
 export function EditProvider({
   initial,
-  isAdmin,
   children,
 }: {
   initial: SiteDocument;
-  isAdmin: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [site, setSite] = useState(() => cloneSite(initial));
   const [baseline, setBaseline] = useState(() => cloneSite(initial));
+  const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sync = () => setIsAdmin(browserHasAdminMarker());
+    sync();
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [pathname]);
 
   const pageKey = pathPageKey(pathname);
   const pageSections = useMemo(() => {

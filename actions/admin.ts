@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  adminAuthCookieOptions,
   adminCookieName,
+  adminMarkerName,
   createAdminSessionToken,
   isValidAdminSession,
   verifyAdminPassword,
@@ -19,19 +21,15 @@ export async function loginAdmin(formData: FormData) {
     redirect("/admin/login?error=1");
   }
   const jar = await cookies();
-  jar.set(adminCookieName(), await createAdminSessionToken(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  jar.set(adminCookieName(), await createAdminSessionToken(), adminAuthCookieOptions(true));
+  jar.set(adminMarkerName(), "1", adminAuthCookieOptions(false));
   redirect("/admin");
 }
 
 export async function logoutAdmin() {
   const jar = await cookies();
   jar.delete(adminCookieName());
+  jar.delete(adminMarkerName());
   redirect("/admin/login");
 }
 

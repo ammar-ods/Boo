@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
-import { unstable_noStore as noStore } from "next/cache";
+import { revalidateTag, unstable_noStore as noStore } from "next/cache";
 import { MUG_WRAP_FLAT, normalizeCategoryId, productViews, SEED_PRODUCTS, type Product, type ProductView } from "@/lib/products";
 import type { InquiryRecord } from "@/lib/inquiry-types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -324,6 +324,36 @@ async function seedRemoteCatalog() {
   }
 }
 
+const STOREFRONT_TTL_MS = 60_000;
+const storefrontCache = new Map<string, { at: number; value: unknown }>();
+
+function readStorefrontCache<T>(key: string): T | undefined {
+  const hit = storefrontCache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > STOREFRONT_TTL_MS) {
+    storefrontCache.delete(key);
+    return undefined;
+  }
+  return hit.value as T;
+}
+
+function writeStorefrontCache(key: string, value: unknown) {
+  storefrontCache.set(key, { at: Date.now(), value });
+}
+
+function storefrontClient() {
+  return createAdminClient({ storefront: true });
+}
+
+function clearStorefrontCache() {
+  storefrontCache.clear();
+  try {
+    revalidateTag("storefront", { expire: 0 });
+  } catch {
+    /* saves outside a request still clear the in-memory copy */
+  }
+}
+
 const RETIRED_SLUGS = new Set([
   "classic-tee",
   "studio-hoodie",
@@ -337,10 +367,17 @@ const RETIRED_SLUGS = new Set([
 ]);
 
 export async function getCatalog(): Promise<Product[]> {
-  noStore();
+  const cached = readStorefrontCache<Product[]>("catalog");
+  if (cached) return cached;
+  const products = await loadCatalog();
+  if (products !== SEED_PRODUCTS) writeStorefrontCache("catalog", products);
+  return products;
+}
+
+async function loadCatalog(): Promise<Product[]> {
   if (useSupabase()) {
     try {
-      const supabase = createAdminClient();
+      const supabase = storefrontClient();
       const { data, error } = await supabase
         .from("products")
         .select("*")
@@ -387,24 +424,102 @@ export async function getLiveCatalog() {
   return (await getCatalog()).filter((product) => !product.archived && !RETIRED_SLUGS.has(product.slug));
 }
 
-export async function getCatalogProduct(slug: string) {
-  noStore();
-  if (useSupabase()) {
-    const supabase = createAdminClient();
-    const { data, error } = await supabase.from("products").select("*").eq("slug", slug).maybeSingle();
+export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
+  const take = Math.max(1, Math.min(24, limit));
+  if (!useSupabase()) return (await getLiveCatalog()).slice(0, take);
+  try {
+    const supabase = storefrontClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(take + 8);
+    if (error) {
+      if (canUseSeedFallback(error)) return SEED_PRODUCTS.filter(liveProduct).slice(0, take);
+      return [];
+    }
+    return (data ?? [])
+      .map((row) => rowToProduct(row as Record<string, unknown>))
+      .filter(liveProduct)
+      .slice(0, take);
+  } catch {
+    return [];
+  }
+}
+
+function liveProduct(product: Product) {
+  return !product.archived && !RETIRED_SLUGS.has(product.slug);
+}
+
+export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
+  const unique = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))];
+  if (!unique.length) return [];
+  const cached = readStorefrontCache<Product[]>("catalog");
+  if (cached) {
+    const bySlug = new Map(cached.map((product) => [product.slug, product]));
+    return unique.flatMap((slug) => {
+      const product = bySlug.get(slug);
+      return product && liveProduct(product) ? [product] : [];
+    });
+  }
+  if (!useSupabase()) {
+    const catalog = await getCatalog();
+    const bySlug = new Map(catalog.map((product) => [product.slug, product]));
+    return unique.flatMap((slug) => {
+      const product = bySlug.get(slug);
+      return product && liveProduct(product) ? [product] : [];
+    });
+  }
+  try {
+    const supabase = storefrontClient();
+    const { data, error } = await supabase.from("products").select("*").in("slug", unique);
     if (error) {
       if (canUseSeedFallback(error)) {
-        return SEED_PRODUCTS.find((product) => product.slug === slug);
+        return SEED_PRODUCTS.filter((product) => unique.includes(product.slug) && liveProduct(product));
       }
+      return [];
+    }
+    const bySlug = new Map(
+      (data ?? []).map((row) => {
+        const product = rowToProduct(row as Record<string, unknown>);
+        return [product.slug, product] as const;
+      }),
+    );
+    return unique.flatMap((slug) => {
+      const product = bySlug.get(slug);
+      return product && liveProduct(product) ? [product] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getCatalogProduct(slug: string) {
+  const key = slug.trim();
+  if (!key) return undefined;
+  const cached = readStorefrontCache<Product[]>("catalog");
+  if (cached) return cached.find((product) => product.slug === key);
+  const remembered = readStorefrontCache<Product>(`product:${key}`);
+  if (remembered) return remembered;
+  if (!useSupabase()) {
+    const catalog = await getCatalog();
+    return catalog.find((product) => product.slug === key);
+  }
+  try {
+    const supabase = storefrontClient();
+    const { data, error } = await supabase.from("products").select("*").eq("slug", key).maybeSingle();
+    if (error) {
+      if (canUseSeedFallback(error)) return SEED_PRODUCTS.find((product) => product.slug === key);
       throw new Error(error.message);
     }
-    if (!data) {
-      const catalog = await getCatalog();
-      return catalog.find((product) => product.slug === slug);
-    }
-    return rowToProduct(data as Record<string, unknown>);
+    if (!data) return undefined;
+    const product = rowToProduct(data as Record<string, unknown>);
+    writeStorefrontCache(`product:${key}`, product);
+    return product;
+  } catch {
+    return SEED_PRODUCTS.find((product) => product.slug === key);
   }
-  return (await getCatalog()).find((product) => product.slug === slug);
 }
 
 export async function saveCatalog(products: Product[]) {
@@ -414,9 +529,11 @@ export async function saveCatalog(products: Product[]) {
       onConflict: "slug",
     });
     if (error) throw new Error(`Could not save catalog: ${error.message}`);
+    clearStorefrontCache();
     return;
   }
   await writeJson(CATALOG_FILE, products);
+  clearStorefrontCache();
 }
 
 export async function upsertProduct(product: Product) {
@@ -435,6 +552,7 @@ export async function upsertProduct(product: Product) {
           : `Could not save product: ${error.message}`,
       );
     }
+    clearStorefrontCache();
     return data ? rowToProduct(data as Record<string, unknown>) : product;
   }
   const catalog = [...(await getCatalog())].reverse();
@@ -451,6 +569,7 @@ export async function deleteProduct(slug: string) {
     const supabase = createAdminClient();
     const { error } = await supabase.from("products").delete().eq("slug", slug);
     if (error) throw new Error(`Could not delete product: ${error.message}`);
+    clearStorefrontCache();
     return;
   }
   const catalog = [...(await getCatalog())].reverse();
@@ -837,14 +956,14 @@ export type SitePersist = "supabase" | "local" | "memory";
 async function readRemoteSite(): Promise<unknown | null> {
   if (!useSupabase()) return null;
   try {
-    const supabase = createAdminClient();
+    const supabase = storefrontClient();
     const table = await supabase.from("site_content").select("document").eq("id", "default").maybeSingle();
     if (!table.error && table.data?.document) return table.data.document;
   } catch {
     /* table may not exist yet */
   }
   try {
-    const supabase = createAdminClient();
+    const supabase = storefrontClient();
     const file = await supabase.storage.from(UPLOADS_BUCKET).download(SITE_OBJECT);
     if (file.data) return JSON.parse(await file.data.text());
   } catch {
@@ -874,7 +993,14 @@ async function writeRemoteSite(document: SiteDocument) {
 }
 
 export async function getSite() {
-  noStore();
+  const cached = readStorefrontCache<SiteDocument>("site");
+  if (cached) return cached;
+  const site = await loadSite();
+  writeStorefrontCache("site", site);
+  return site;
+}
+
+async function loadSite() {
   const remote = await readRemoteSite();
   if (remote) {
     const migrated = syncCategoriesIntoSite(migrateSite(remote));
@@ -892,6 +1018,7 @@ export async function getSite() {
 export async function saveSite(site: SiteDocument): Promise<{ site: SiteDocument; persist: SitePersist }> {
   const migrated = syncCategoriesIntoSite(migrateSite(site));
   memorySite = migrated;
+  clearStorefrontCache();
   const wroteLocal = await writeJson(SITE_FILE, migrated);
   if (await writeRemoteSite(migrated)) {
     return { site: migrated, persist: "supabase" };
@@ -942,7 +1069,7 @@ function bundleMissing(error: { message?: string; statusCode?: string | number }
 }
 
 async function readRemoteBundles(): Promise<Bundle[] | null> {
-  const supabase = createAdminClient();
+  const supabase = storefrontClient();
   const file = await supabase.storage.from(UPLOADS_BUCKET).download(BUNDLES_OBJECT);
   if (file.error) {
     if (bundleMissing(file.error)) return null;
@@ -964,7 +1091,14 @@ async function writeRemoteBundles(bundles: Bundle[]) {
 }
 
 export async function getBundles() {
-  noStore();
+  const cached = readStorefrontCache<Bundle[]>("bundles");
+  if (cached) return cached;
+  const bundles = await loadBundles();
+  writeStorefrontCache("bundles", bundles);
+  return bundles;
+}
+
+async function loadBundles() {
   if (useSupabase() && supabaseServiceKey()) {
     const remote = await readRemoteBundles();
     if (remote) return remote;
@@ -977,6 +1111,7 @@ export async function getBundles() {
 
 export async function saveBundles(bundles: Bundle[]) {
   const next = normalizeBundles(bundles);
+  clearStorefrontCache();
   if (useSupabase() && supabaseServiceKey()) {
     await writeRemoteBundles(next);
     return next;

@@ -4,8 +4,7 @@ import { adminCookieName, isValidAdminSession } from "@/lib/admin-auth";
 import { getSite } from "@/lib/local-db";
 import { cmsPagePath, pageSlugify, RESERVED_PAGE_SLUGS } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function LooseCmsPage({
   params,
@@ -17,13 +16,8 @@ export default async function LooseCmsPage({
   if (!slug || RESERVED_PAGE_SLUGS.has(slug)) notFound();
   const site = await getSite();
   const page = site.pages.find((item) => item.slug === slug);
-  let isAdmin = false;
-  try {
-    const token = (await cookies()).get(adminCookieName())?.value;
-    isAdmin = await isValidAdminSession(token);
-  } catch {
-    isAdmin = false;
-  }
-  if (page || isAdmin) redirect(cmsPagePath(slug));
+  if (page) redirect(cmsPagePath(slug));
+  const token = (await cookies()).get(adminCookieName())?.value;
+  if (await isValidAdminSession(token)) redirect(cmsPagePath(slug));
   notFound();
 }

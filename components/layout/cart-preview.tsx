@@ -69,7 +69,7 @@ export function CartPreview() {
               {items.map((item) => (
                 <div key={item.id} className="flex gap-4 rounded-xl bg-[#f7f6f3] p-3.5">
                   <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-chip sm:h-28 sm:w-24">
-                    <Image src={item.image} alt="" fill className="object-cover" />
+                    {item.image ? <Image src={item.image} alt="" fill className="object-cover" /> : null}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
@@ -81,6 +81,14 @@ export function CartPreview() {
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             <EditableCopy k="color" />: <span className="text-oxford">{localizedChoice(item.color, locale)}</span>
                           </p>
+                        ) : null}
+                        {item.printText ? (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {t("printName")}: <span className="text-oxford">{item.printText}</span>
+                          </p>
+                        ) : null}
+                        {item.uploads?.[0]?.name ? (
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.uploads[0].name}</p>
                         ) : null}
                         {item.dimensions?.length || item.dimensions?.width ? (
                           <p className="mt-0.5 text-xs text-muted-foreground">

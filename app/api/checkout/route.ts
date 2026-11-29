@@ -11,6 +11,7 @@ type CheckoutItem = {
   priceEgp: number;
   image?: string;
   custom?: boolean;
+  printText?: string;
   dimensions?: { length?: string; width?: string };
   viewMockups?: { id?: string; label?: string; url: string }[];
   uploads?: { name?: string; url: string }[];
@@ -78,7 +79,8 @@ export async function POST(request: Request) {
           item.dimensions?.length || item.dimensions?.width
             ? ` ${item.dimensions.length || "?"}×${item.dimensions.width || "?"}`
             : "";
-        return `${item.quantity}× ${item.name} (${item.color}${size})`;
+        const print = item.printText?.trim() ? ` “${item.printText.trim()}”` : "";
+        return `${item.quantity}× ${item.name} (${item.color}${size})${print}`;
       })
       .join(", ");
     const subtotal = items.reduce((sum, item) => sum + item.priceEgp * item.quantity, 0);

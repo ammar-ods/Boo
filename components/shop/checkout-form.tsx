@@ -136,6 +136,7 @@ export function CheckoutForm({
           viewMockups: item.viewMockups,
           uploads: item.uploads,
           custom: item.custom,
+          printText: item.printText,
           dimensions: item.dimensions,
         })),
       }),

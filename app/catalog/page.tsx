@@ -4,8 +4,7 @@ import { CatalogIntro } from "@/components/shop/catalog-intro";
 import { CatalogSections } from "@/components/shop/catalog-sections";
 import { ShopRail } from "@/components/shop/shop-sidebar";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function CatalogPage({
   searchParams,

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { BooLogo } from "@/components/brand/boo-logo";
 import { EditableCopy, EditableLoc } from "@/components/cms/editable-copy";
-import { StudioChromePanel, StudioNavButtons } from "@/components/cms/studio-bar";
+import { AdminStudioChrome, AdminStudioNav } from "@/components/cms/admin-studio";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
@@ -23,6 +23,8 @@ export function SiteHeader() {
   const router = useRouter();
   const { t, locale, setLocale, formatPrice } = useI18n();
   const { site, isAdmin, setChrome } = useEdit();
+  const [adminChrome, setAdminChrome] = useState(false);
+  useEffect(() => setAdminChrome(isAdmin), [isAdmin]);
   const items = useCart((s) => s.items);
   const menuOpen = useStorefrontUi((s) => s.menuOpen);
   const setMenuOpen = useStorefrontUi((s) => s.setMenuOpen);
@@ -145,7 +147,7 @@ export function SiteHeader() {
       </div>
       {site.chrome.showHeader ? (
         <div className="relative border-b border-oxford/8 bg-card/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-          <div className={`mx-auto flex min-w-0 max-w-7xl items-center gap-3 px-5 py-3 sm:gap-4 sm:px-8 lg:px-12 ${isAdmin ? "md:pe-44" : ""}`}>
+          <div className={`mx-auto flex min-w-0 max-w-7xl items-center gap-3 px-5 py-3 sm:gap-4 sm:px-8 lg:px-12 ${adminChrome ? "md:pe-44" : ""}`}>
             <Link href="/" className="shrink-0">
               <BooLogo src={site.chrome.logo} />
             </Link>
@@ -205,14 +207,14 @@ export function SiteHeader() {
               </div>
             </div>
           ) : null}
-          <StudioNavButtons />
+          <AdminStudioNav />
         </div>
       ) : (
         <div className="relative h-14 bg-card/90 backdrop-blur-xl">
-          <StudioNavButtons />
+          <AdminStudioNav />
         </div>
       )}
-      <StudioChromePanel />
+      <AdminStudioChrome />
       {searchOpen ? (
         <div
           className="fixed inset-0 z-[80] grid place-items-start bg-oxford/40 px-4 pt-28"

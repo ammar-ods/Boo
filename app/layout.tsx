@@ -6,7 +6,6 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFonts } from "@/components/layout/site-fonts";
 import { I18nProvider } from "@/lib/i18n";
-import { cookies } from "next/headers";
 import { AppTheme } from "@/components/app-theme";
 import { PromoPopup } from "@/components/promo-popup";
 import { StatusFlashHost } from "@/components/status-flash";
@@ -16,8 +15,7 @@ import { CartPreview } from "@/components/layout/cart-preview";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { EditProvider } from "@/lib/edit-context";
 import { getSite } from "@/lib/local-db";
-import { adminCookieName, isValidAdminSession } from "@/lib/admin-auth";
-import { fontStack, resolveSiteFont } from "@/lib/fonts";
+import { fontStack, googleFontsHref, resolveSiteFont } from "@/lib/fonts";
 import "./globals.css";
 
 const geistMono = Geist_Mono({
@@ -41,13 +39,6 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  let isAdmin = false;
-  try {
-    const token = (await cookies()).get(adminCookieName())?.value;
-    isAdmin = await isValidAdminSession(token);
-  } catch {
-    isAdmin = false;
-  }
   const site = await getSite();
   const latin = resolveSiteFont(site.chrome.fontEn, "latin");
   const arabic = resolveSiteFont(site.chrome.fontAr, "arabic");
@@ -68,10 +59,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         } as CSSProperties
       }
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link id="site-fonts" rel="stylesheet" href={googleFontsHref([latin, arabic])} />
+      </head>
       <body className={`${geistMono.variable} flex min-h-full flex-col font-sans`}>
         <AppTheme>
           <I18nProvider>
-            <EditProvider initial={site} isAdmin={isAdmin}>
+            <EditProvider initial={site}>
               <SiteFonts />
               <Suspense fallback={null}>
                 <SiteHeader />

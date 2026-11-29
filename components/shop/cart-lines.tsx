@@ -46,6 +46,14 @@ export function CartLines({
                       <EditableCopy k="color" />: <span className="text-oxford">{localizedChoice(item.color, locale)}</span>
                     </p>
                   ) : null}
+                  {item.printText ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t("printName")}: <span className="text-oxford">{item.printText}</span>
+                    </p>
+                  ) : null}
+                  {item.uploads?.[0]?.name ? (
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.uploads[0].name}</p>
+                  ) : null}
                   {item.dimensions?.length || item.dimensions?.width ? (
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       <EditableCopy k="dimensions" />: {item.dimensions.length || "?"} × {item.dimensions.width || "?"}

@@ -1,10 +1,11 @@
 import { SiteCanvas } from "@/components/cms/site-canvas";
-import { getBundles, getLiveCatalog } from "@/lib/local-db";
+import { getBundles, getSite } from "@/lib/local-db";
+import { productsForSections } from "@/lib/storefront-products";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const [products, bundles] = await Promise.all([getLiveCatalog(), getBundles()]);
+  const [site, bundles] = await Promise.all([getSite(), getBundles()]);
+  const products = await productsForSections(site.sections, bundles);
   return <SiteCanvas products={products} bundles={bundles} />;
 }

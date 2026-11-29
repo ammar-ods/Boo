@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { ProductCard } from "@/components/catalog/product-card";
 import { ProductGrid } from "@/components/catalog/product-grid";
@@ -10,6 +10,41 @@ import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import { localizedName, productThumbnail, type Product } from "@/lib/products";
 import type { SiteSection } from "@/lib/site";
+
+let catalogRequest: Promise<Product[]> | null = null;
+
+function loadAdminCatalog() {
+  if (!catalogRequest) {
+    catalogRequest = fetch("/api/admin/catalog")
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const data = (await response.json()) as { products?: Product[] };
+        return Array.isArray(data.products) ? data.products : [];
+      })
+      .catch(() => []);
+  }
+  return catalogRequest;
+}
+
+function useAdminCatalog(products: Product[], enabled: boolean) {
+  const [extra, setExtra] = useState<Product[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancel = false;
+    loadAdminCatalog().then((list) => {
+      if (!cancel) setExtra(list);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [enabled]);
+  const pool = useMemo(() => {
+    if (!extra) return products;
+    const seen = new Set(products.map((product) => product.slug));
+    return [...products, ...extra.filter((product) => !seen.has(product.slug))];
+  }, [extra, products]);
+  return { products: pool, ready: !enabled || extra !== null };
+}
 
 export function PageProducts({
   section,
@@ -27,10 +62,11 @@ export function PageProducts({
     if (slugs.length) {
       return slugs.map((slug) => products.find((product) => product.slug === slug)).filter(Boolean) as Product[];
     }
-    return isHome ? products.filter((product) => !product.archived) : [];
+    return isHome ? products.filter((product) => !product.archived).slice(0, 8) : [];
   }, [isHome, products, slugs]);
   const selectedSlugs = selected.map((product) => product.slug);
-  const available = products.filter((product) => !product.archived && !selectedSlugs.includes(product.slug));
+  const catalog = useAdminCatalog(products, editing);
+  const available = catalog.products.filter((product) => !product.archived && !selectedSlugs.includes(product.slug));
   const cardRounded = Boolean(section.style.cardRounded);
   const thumbRounded = Boolean(section.style.imageRounded);
 
@@ -87,7 +123,9 @@ export function PageProducts({
                 <Plus className="size-4" />
                 {locale === "ar" ? "إضافة" : "Add card"}
               </button>
-              {available.length === 0 ? (
+              {!catalog.ready ? (
+                <p className="mt-3 text-xs text-oxford/50">{locale === "ar" ? "جاري تحميل المنتجات" : "Loading products…"}</p>
+              ) : available.length === 0 ? (
                 <p className="mt-3 text-xs text-oxford/50">Every catalog product is already on this page.</p>
               ) : null}
             </div>
@@ -120,9 +158,9 @@ export function ProductShelfEditor({
 }) {
   const { locale } = useI18n();
   const stored = section.content.productSlugs ?? [];
-  const live = products.filter((product) => !product.archived);
-  const slugs =
-    stored.length || section.type === "suggestions" ? stored : live.map((product) => product.slug);
+  const catalog = useAdminCatalog(products, true);
+  const live = catalog.products.filter((product) => !product.archived);
+  const slugs = stored;
   const available = live.filter((product) => !slugs.includes(product.slug));
 
   function setSlugs(productSlugs: string[]) {
@@ -152,7 +190,7 @@ export function ProductShelfEditor({
       </label>
       {slugs.length === 0 ? <p className="text-xs text-oxford/50">No products in this section yet.</p> : null}
       {slugs.map((slug, index) => {
-        const product = products.find((item) => item.slug === slug);
+        const product = catalog.products.find((item) => item.slug === slug);
         if (!product) return null;
         return (
           <div key={slug} className="flex items-center gap-2 rounded-xl bg-cream/80 p-2">
@@ -202,7 +240,7 @@ export function ProductShelfEditor({
           if (slug) setSlugs([...slugs, slug]);
         }}
       >
-        <option value="">Add product…</option>
+        <option value="">{catalog.ready ? "Add product…" : "Loading products…"}</option>
         {available.map((product) => (
           <option key={product.slug} value={product.slug}>
             {localizedName(product, locale)}
