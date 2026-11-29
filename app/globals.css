@@ -156,8 +156,20 @@ html.locale-fading body {
   transform: translateY(8px);
 }
 
-.cms-banner-slide {
+.cms-banner-slide-current,
+.cms-banner-slide-in,
+.cms-banner-slide-out,
+.cms-banner-slide-in-prev,
+.cms-banner-slide-out-prev {
   will-change: transform;
+}
+
+.cms-banner-slide-parked-next {
+  transform: translate3d(100%, 0, 0);
+}
+
+.cms-banner-slide-parked-prev {
+  transform: translate3d(-100%, 0, 0);
 }
 
 .cms-banner-slide-in {
@@ -178,7 +190,7 @@ html.locale-fading body {
 
 @keyframes banner-slide-in {
   from {
-    transform: translate3d(100%, 0, 0);
+    transform: translate3d(calc(100% - 1px), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -190,13 +202,13 @@ html.locale-fading body {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(-100%, 0, 0);
+    transform: translate3d(calc(-100% + 1px), 0, 0);
   }
 }
 
 @keyframes banner-slide-in-prev {
   from {
-    transform: translate3d(-100%, 0, 0);
+    transform: translate3d(calc(-100% + 1px), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -208,7 +220,7 @@ html.locale-fading body {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(100%, 0, 0);
+    transform: translate3d(calc(100% - 1px), 0, 0);
   }
 }
 

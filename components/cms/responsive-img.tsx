@@ -4,6 +4,8 @@ export function ResponsiveImg({
   className,
   alt = "",
   priority = false,
+  eager = false,
+  decoding = "async",
   onLoad,
 }: {
   src?: string;
@@ -11,6 +13,8 @@ export function ResponsiveImg({
   className?: string;
   alt?: string;
   priority?: boolean;
+  eager?: boolean;
+  decoding?: "async" | "auto" | "sync";
   onLoad?: () => void;
 }) {
   const desktop = src?.trim() || "";
@@ -21,9 +25,9 @@ export function ResponsiveImg({
     alt,
     className,
     draggable: false as const,
-    loading: priority ? ("eager" as const) : ("lazy" as const),
+    loading: priority || eager ? ("eager" as const) : ("lazy" as const),
     fetchPriority: priority ? ("high" as const) : ("low" as const),
-    decoding: "async" as const,
+    decoding,
     onLoad,
   };
   if (!mobile || !desktop || mobile === desktop) {

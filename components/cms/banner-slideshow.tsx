@@ -13,11 +13,11 @@ const SWIPE_PX = 48;
 function SlideImage({
   item,
   priority,
-  onLoad,
+  eager,
 }: {
   item: GalleryItem;
   priority?: boolean;
-  onLoad?: () => void;
+  eager?: boolean;
 }) {
   return (
     <div className="absolute inset-0">
@@ -26,20 +26,11 @@ function SlideImage({
         srcMobile={item.srcMobile}
         className="absolute inset-0 h-full w-full object-cover"
         priority={priority}
-        onLoad={onLoad}
+        eager={eager}
+        decoding="sync"
       />
     </div>
   );
-}
-
-function preloadSlide(item: GalleryItem | undefined) {
-  if (!item || typeof window === "undefined") return;
-  const mobile = window.matchMedia("(max-width: 767px)").matches;
-  const url = (mobile && item.srcMobile?.trim()) || item.src?.trim() || item.srcMobile?.trim();
-  if (!url) return;
-  const image = new Image();
-  image.decoding = "async";
-  image.src = url;
 }
 
 function openHref(router: ReturnType<typeof useRouter>, href?: string) {
@@ -76,6 +67,7 @@ export function BannerSlideshow({
   const [dir, setDir] = useState<1 | -1>(1);
   const [tick, setTick] = useState(0);
   const activeRef = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const useRatio = aspect && aspect !== "auto";
   activeRef.current = active;
@@ -100,6 +92,19 @@ export function BannerSlideshow({
     const timer = window.setTimeout(() => setLeaving(null), SLIDE_MS);
     return () => window.clearTimeout(timer);
   }, [leaving]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || slides.length < 2) return;
+    const decodeMounted = () => {
+      root.querySelectorAll("img").forEach((node) => {
+        if (node instanceof HTMLImageElement && node.decode) node.decode().catch(() => undefined);
+      });
+    };
+    decodeMounted();
+    root.addEventListener("load", decodeMounted, true);
+    return () => root.removeEventListener("load", decodeMounted, true);
+  }, [active, slides.length]);
 
   function goTo(index: number, direction: 1 | -1) {
     const next = (index + slides.length) % slides.length;
@@ -131,12 +136,14 @@ export function BannerSlideshow({
 
   if (!slides.length) return null;
   const current = slides[Math.min(active, slides.length - 1)];
-  const outgoing = leaving !== null ? slides[leaving] : null;
   const incomingClass = dir === 1 ? "cms-banner-slide-in" : "cms-banner-slide-in-prev";
   const outgoingClass = dir === 1 ? "cms-banner-slide-out" : "cms-banner-slide-out-prev";
+  const nextIndex = (active + 1) % slides.length;
+  const prevIndex = (active - 1 + slides.length) % slides.length;
 
   return (
     <div
+      ref={rootRef}
       className={`cms-banner-slideshow relative mx-auto overflow-hidden ${rounded ? "rounded-[20px] sm:rounded-[28px]" : ""}`}
       style={{
         width: `${Math.min(100, Math.max(20, widthPct || 100))}%`,
@@ -144,24 +151,25 @@ export function BannerSlideshow({
         height: useRatio ? undefined : `${Math.max(160, height || 360)}px`,
       }}
     >
-      {outgoing ? (
-        <div
-          key={`out-${leaving}`}
-          className={`cms-banner-slide pointer-events-none absolute inset-0 z-0 ${outgoingClass}`}
-        >
-          <SlideImage item={outgoing} />
-        </div>
-      ) : null}
-      <div key={`in-${active}`} className={`cms-banner-slide absolute inset-0 z-[1] ${outgoing ? incomingClass : ""}`}>
-        <SlideImage
-          item={current}
-          priority={priority && active === 0 && leaving === null}
-          onLoad={() => {
-            if (slides.length < 2) return;
-            preloadSlide(slides[(activeRef.current + 1) % slides.length]);
-          }}
-        />
-      </div>
+      {slides.map((item, index) => {
+        const isActive = index === active;
+        const isLeaving = leaving !== null && index === leaving;
+        const isNext = slides.length > 1 && index === nextIndex && !isActive && !isLeaving;
+        const isPrev = slides.length > 1 && index === prevIndex && !isActive && !isLeaving && !isNext;
+        if (!isActive && !isLeaving && !isNext && !isPrev) return null;
+        const motion = isLeaving ? outgoingClass : isActive && leaving !== null ? incomingClass : "";
+        const parked = isNext ? "cms-banner-slide-parked-next" : isPrev ? "cms-banner-slide-parked-prev" : "";
+        return (
+          <div
+            key={`${index}-${item.src || item.srcMobile || ""}`}
+            data-slide={index}
+            aria-hidden={isActive ? undefined : true}
+            className={`pointer-events-none absolute inset-0 ${isActive ? "z-[1] cms-banner-slide-current" : "z-0"} ${motion} ${parked}`}
+          >
+            <SlideImage item={item} priority={priority && isActive && active === 0 && leaving === null} eager />
+          </div>
+        );
+      })}
       <button
         type="button"
         aria-label={current.href ? "Open banner" : "Banner"}
