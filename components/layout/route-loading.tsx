@@ -1,7 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+
+const MIN_VISIBLE_MS = 700;
 
 let start: (() => void) | null = null;
 let stop: (() => void) | null = null;
@@ -39,10 +41,52 @@ function RouteLoadingInner() {
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const [visible, setVisible] = useState(false);
+  const shownAt = useRef(0);
+  const generation = useRef(0);
+  const hideTimer = useRef<number | null>(null);
+
+  function clearHideTimer() {
+    if (hideTimer.current == null) return;
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+  }
+
+  function show() {
+    clearHideTimer();
+    generation.current += 1;
+    shownAt.current = performance.now();
+    setVisible(true);
+  }
+
+  function hideNow() {
+    generation.current += 1;
+    clearHideTimer();
+    shownAt.current = 0;
+    setVisible(false);
+  }
+
+  function hideSoon() {
+    const token = generation.current;
+    const elapsed = shownAt.current ? performance.now() - shownAt.current : MIN_VISIBLE_MS;
+    const wait = Math.max(0, MIN_VISIBLE_MS - elapsed);
+    clearHideTimer();
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = null;
+      if (generation.current !== token) return;
+      setVisible(false);
+    }, wait);
+  }
+
+  const showRef = useRef(show);
+  const hideNowRef = useRef(hideNow);
+  const hideSoonRef = useRef(hideSoon);
+  showRef.current = show;
+  hideNowRef.current = hideNow;
+  hideSoonRef.current = hideSoon;
 
   useEffect(() => {
-    start = () => setVisible(true);
-    stop = () => setVisible(false);
+    start = () => showRef.current();
+    stop = () => hideNowRef.current();
     return () => {
       start = null;
       stop = null;
@@ -56,19 +100,19 @@ function RouteLoadingInner() {
       }
       const anchor = (event.target as HTMLElement | null)?.closest("a");
       if (!anchor || !isInternalHref(anchor)) return;
-      setVisible(true);
+      showRef.current();
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
   useEffect(() => {
-    setVisible(false);
+    hideSoonRef.current();
   }, [pathname, search]);
 
   useEffect(() => {
     if (!visible) return;
-    const timer = window.setTimeout(() => setVisible(false), 8000);
+    const timer = window.setTimeout(() => hideNowRef.current(), 8000);
     return () => window.clearTimeout(timer);
   }, [visible]);
 

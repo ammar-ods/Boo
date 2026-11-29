@@ -15,6 +15,7 @@ import { DynamicShopFields } from "@/components/shop/dynamic-fields";
 import { FreeShippingMeter } from "@/components/shop/free-shipping-meter";
 import { flashStatus } from "@/components/status-flash";
 import { shopReturnPath } from "@/lib/storefront-ui";
+import { startRouteLoading } from "@/components/layout/route-loading";
 import { Banknote, Lock, QrCode } from "lucide-react";
 
 function readFileAsDataUrl(file: File) {
@@ -151,6 +152,7 @@ export function CheckoutForm({
     skipLeaveGuard.current = true;
     setPlaced(true);
     clear();
+    startRouteLoading();
     router.push(`/thanks?ref=${encodeURIComponent(payload.ref)}`);
   }
 
@@ -203,6 +205,7 @@ export function CheckoutForm({
     const finish = () => {
       if (done) return;
       done = true;
+      startRouteLoading();
       router.replace(dest);
     };
     window.addEventListener("popstate", finish, { once: true });
@@ -216,6 +219,7 @@ export function CheckoutForm({
       onBack?.();
       return;
     }
+    startRouteLoading();
     router.replace("/cart");
   }, [busy, embedded, hydrated, items.length, onBack, placed, router]);
 

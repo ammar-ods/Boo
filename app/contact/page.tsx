@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { EditableCopy } from "@/components/cms/editable-copy";
 import { pick } from "@/lib/site";
 import { ContactWhatsAppButton } from "@/components/layout/contact-whatsapp-button";
+import { startRouteLoading } from "@/components/layout/route-loading";
 import { DynamicShopFields } from "@/components/shop/dynamic-fields";
 
 export default function ContactPage() {
@@ -40,6 +41,7 @@ export default function ContactPage() {
       return;
     }
     const result = (await response.json()) as { reference?: string };
+    startRouteLoading();
     window.location.href = `/thanks?ref=${encodeURIComponent(result.reference ?? "")}`;
   }
 

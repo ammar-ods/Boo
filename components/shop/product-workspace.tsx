@@ -9,6 +9,7 @@ import { EditableCopy } from "@/components/cms/editable-copy";
 import { BackChevron } from "@/components/ui/back-chevron";
 import { toast } from "sonner";
 import { flashStatus, hideFlash } from "@/components/status-flash";
+import { startRouteLoading } from "@/components/layout/route-loading";
 import {
   productGallery,
   productThumbnail,
@@ -277,7 +278,10 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 disabled={cartBusy}
                 onClick={() => {
                   void addToCart().then((ok) => {
-                    if (ok) router.push("/catalog");
+                    if (ok) {
+                      startRouteLoading();
+                      router.push("/catalog");
+                    }
                   });
                 }}
                 className="btn-press-outline mt-3 w-full rounded-full px-4 py-2.5 text-sm font-semibold"

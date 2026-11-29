@@ -13,6 +13,7 @@ import { allRememberedFiles } from "@/lib/upload-registry";
 import { useCustomizerStore } from "@/lib/store/customizer-store";
 import type { Product } from "@/lib/products";
 import { productViews } from "@/lib/products";
+import { startRouteLoading } from "@/components/layout/route-loading";
 
 export function InquiryForm({
   product,
@@ -113,6 +114,7 @@ export function InquiryForm({
         return;
       }
 
+      startRouteLoading();
       window.location.assign(
         `/thanks?ref=${encodeURIComponent(result.referenceCode)}&product=${encodeURIComponent(product.name)}`,
       );

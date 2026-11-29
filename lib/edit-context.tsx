@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { flashStatus } from "@/components/status-flash";
+import { startRouteLoading } from "@/components/layout/route-loading";
 import { upsertNavCategory } from "@/lib/categories";
 import {
   APP_CMS_SLUGS,
@@ -336,6 +337,7 @@ export function EditProvider({
       });
       setEditing(true);
       if (nextSite) void persistDocument(nextSite);
+      startRouteLoading();
       router.push(cmsPagePath(slug));
       return slug;
     },
@@ -396,7 +398,10 @@ export function EditProvider({
           ),
         },
       }));
-      if (page && pathPageKey(pathname) === page.slug) router.push("/");
+      if (page && pathPageKey(pathname) === page.slug) {
+        startRouteLoading();
+        router.push("/");
+      }
     },
     [pathname, router, site.pages],
   );
