@@ -9,19 +9,19 @@ export const revalidate = 0;
 
 const CARDS = [
   {
-    href: "/admin/inquiries",
+    href: "/manage-shop/inquiries",
     title: "Orders",
     body: "Every checkout from the shop lands here. Open an order for customer details, mockups, and status.",
     icon: ClipboardList,
   },
   {
-    href: "/admin/website",
+    href: "/manage-shop/website",
     title: "Website Settings",
     body: "Pages, products, categories, promo, forms, and shop settings — everything that shapes the storefront.",
     icon: Globe,
   },
   {
-    href: "/admin/accounting",
+    href: "/manage-shop/accounting",
     title: "Accounting sheet",
     body: "Free cash, revenue, sales, spendings, and assets.",
     icon: Sheet,
@@ -72,7 +72,7 @@ export default async function AdminHomePage() {
                 : `${orders.length} ${orders.length === 1 ? "order" : "orders"} in the database. Every status is listed here.`}
             </p>
           </div>
-          <Link href="/admin/inquiries" className="font-heading text-sm text-oxford/70 hover:text-oxford">
+          <Link href="/manage-shop/inquiries" className="font-heading text-sm text-oxford/70 hover:text-oxford">
             All orders
           </Link>
         </div>
@@ -89,7 +89,7 @@ export default async function AdminHomePage() {
               return (
                 <Link
                   key={order.id}
-                  href={`/admin/inquiries/${order.id}`}
+                  href={`/manage-shop/inquiries/${order.id}`}
                   className="flex items-center justify-between gap-4 rounded-[1.4rem] bg-white px-5 py-4 ring-1 ring-oxford/8 transition hover:bg-cream/70"
                 >
                   <div className="min-w-0">

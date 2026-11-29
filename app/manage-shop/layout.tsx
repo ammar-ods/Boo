@@ -8,25 +8,25 @@ import { SavedToast } from "@/components/admin/saved-toast";
 import { cn } from "@/lib/utils";
 
 const WEBSITE_LINKS = [
-  { href: "/admin/website", label: "Overview" },
+  { href: "/manage-shop/website", label: "Overview" },
   { href: "/", label: "Pages" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/categories", label: "Categories" },
-  { href: "/admin/promo", label: "Promo" },
-  { href: "/admin/bundles", label: "Bundles" },
-  { href: "/admin/forms", label: "Forms" },
-  { href: "/admin/settings", label: "Settings" },
+  { href: "/manage-shop/products", label: "Products" },
+  { href: "/manage-shop/categories", label: "Categories" },
+  { href: "/manage-shop/promo", label: "Promo" },
+  { href: "/manage-shop/bundles", label: "Bundles" },
+  { href: "/manage-shop/forms", label: "Forms" },
+  { href: "/manage-shop/settings", label: "Settings" },
 ];
 
 function inWebsite(pathname: string) {
   return (
-    pathname.startsWith("/admin/website") ||
-    pathname.startsWith("/admin/products") ||
-    pathname.startsWith("/admin/categories") ||
-    pathname.startsWith("/admin/promo") ||
-    pathname.startsWith("/admin/bundles") ||
-    pathname.startsWith("/admin/forms") ||
-    pathname.startsWith("/admin/settings")
+    pathname.startsWith("/manage-shop/website") ||
+    pathname.startsWith("/manage-shop/products") ||
+    pathname.startsWith("/manage-shop/categories") ||
+    pathname.startsWith("/manage-shop/promo") ||
+    pathname.startsWith("/manage-shop/bundles") ||
+    pathname.startsWith("/manage-shop/forms") ||
+    pathname.startsWith("/manage-shop/settings")
   );
 }
 
@@ -36,7 +36,7 @@ function navClass(active: boolean) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin/login")) {
+  if (pathname.startsWith("/manage-shop/login")) {
     return (
       <div dir="ltr" lang="en" className="admin-desk min-h-screen bg-background text-foreground">
         {children}
@@ -51,21 +51,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="chrome-bar h-2.5 print:hidden" />
       <div className="border-b border-border bg-white print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link href="/admin" className="flex items-center gap-3">
+          <Link href="/manage-shop" className="flex items-center gap-3">
             <BooLogo compact />
             <span className="font-heading text-lg">Studio desk</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-3 font-heading text-sm">
-            <Link href="/admin" className={navClass(pathname === "/admin")}>
+            <Link href="/manage-shop" className={navClass(pathname === "/manage-shop")}>
               Home
             </Link>
-            <Link href="/admin/inquiries" className={navClass(pathname.startsWith("/admin/inquiries"))}>
+            <Link href="/manage-shop/inquiries" className={navClass(pathname.startsWith("/manage-shop/inquiries"))}>
               Orders
             </Link>
-            <Link href="/admin/website" className={navClass(website)}>
+            <Link href="/manage-shop/website" className={navClass(website)}>
               Website
             </Link>
-            <Link href="/admin/accounting" className={navClass(pathname.startsWith("/admin/accounting"))}>
+            <Link href="/manage-shop/accounting" className={navClass(pathname.startsWith("/manage-shop/accounting"))}>
               Accounting
             </Link>
             <Link href="/" className="rounded-full px-3 py-1.5 hover:bg-secondary">
@@ -83,8 +83,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-5 py-2.5 sm:px-8">
               {WEBSITE_LINKS.map((link) => {
                 const active =
-                  link.href === "/admin/website"
-                    ? pathname === "/admin/website"
+                  link.href === "/manage-shop/website"
+                    ? pathname === "/manage-shop/website"
                     : link.href !== "/" && (pathname === link.href || pathname.startsWith(`${link.href}/`));
                 return (
                   <Link

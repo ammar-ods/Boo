@@ -53,7 +53,7 @@ export function OrderSaveForm({ children }: { children: React.ReactNode }) {
         startRouteLoading();
         try {
           await updateInquiryStatus(formData);
-          router.push("/admin/inquiries?saved=1");
+          router.push("/manage-shop/inquiries?saved=1");
         } catch (error) {
           hideRouteLoading();
           toast.error(error instanceof Error ? error.message : "Could not save order");

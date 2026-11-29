@@ -11,7 +11,7 @@ import { normalizeCategoryId } from "@/lib/products";
 
 async function requireAdmin() {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
 }
 
 function isNextRedirect(error: unknown) {
@@ -37,8 +37,8 @@ async function uploadThumb(id: string, file: File | null, fallback: string) {
 }
 
 function revalidateCategory(id: string) {
-  revalidatePath("/admin/categories");
-  revalidatePath(`/admin/categories/${id}`);
+  revalidatePath("/manage-shop/categories");
+  revalidatePath(`/manage-shop/categories/${id}`);
   revalidatePath("/");
   revalidatePath("/catalog");
   revalidatePath(`/p/${id}`);
@@ -63,11 +63,11 @@ export async function createCategory(formData: FormData) {
     await saveSite(upsertCategoryInSite(site, section));
     await assignProductsToCategory(id, formData.getAll("productSlug").map(String));
     revalidateCategory(id);
-    redirect(`/admin/categories/${id}?saved=1`);
+    redirect(`/manage-shop/categories/${id}?saved=1`);
   } catch (error) {
     if (isNextRedirect(error)) throw error;
     const message = error instanceof Error ? error.message : "Could not create category";
-    redirect(`/admin/categories/new?error=${encodeURIComponent(message)}`);
+    redirect(`/manage-shop/categories/new?error=${encodeURIComponent(message)}`);
   }
 }
 
@@ -96,11 +96,11 @@ export async function updateCategory(formData: FormData) {
     await saveSite(upsertCategoryInSite(site, section));
     await assignProductsToCategory(id, formData.getAll("productSlug").map(String));
     revalidateCategory(id);
-    redirect(`/admin/categories/${id}?saved=1`);
+    redirect(`/manage-shop/categories/${id}?saved=1`);
   } catch (error) {
     if (isNextRedirect(error)) throw error;
     const message = error instanceof Error ? error.message : "Could not save category";
-    redirect(`/admin/categories/${id}?error=${encodeURIComponent(message)}`);
+    redirect(`/manage-shop/categories/${id}?error=${encodeURIComponent(message)}`);
   }
 }
 
@@ -113,7 +113,7 @@ export async function hideCategory(formData: FormData) {
     await saveSite(upsertCategoryInSite(site, { ...current, visible: formData.get("visible") === "on" }));
   }
   revalidateCategory(id);
-  redirect("/admin/categories");
+  redirect("/manage-shop/categories");
 }
 
 export async function deleteCategory(formData: FormData) {
@@ -123,10 +123,10 @@ export async function deleteCategory(formData: FormData) {
     const site = await getSite();
     await saveSite(removeCategoryFromSite(site, id));
   }
-  revalidatePath("/admin/categories");
+  revalidatePath("/manage-shop/categories");
   revalidatePath("/");
   revalidatePath("/catalog");
-  redirect("/admin/categories?deleted=1");
+  redirect("/manage-shop/categories?deleted=1");
 }
 
 async function assignProductsToCategory(categoryId: string, selectedSlugs: string[]) {

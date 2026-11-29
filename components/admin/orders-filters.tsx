@@ -24,11 +24,11 @@ export function OrdersFilters({
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     const query = params.toString();
-    return query ? `/admin/inquiries?${query}` : "/admin/inquiries";
+    return query ? `/manage-shop/inquiries?${query}` : "/manage-shop/inquiries";
   }
 
   const allDates = !from && !to;
-  const clearHref = status === "all" ? "/admin/inquiries" : `/admin/inquiries?status=${status}`;
+  const clearHref = status === "all" ? "/manage-shop/inquiries" : `/manage-shop/inquiries?status=${status}`;
 
   return (
     <div className="mb-6 space-y-4">
@@ -47,7 +47,7 @@ export function OrdersFilters({
       </div>
       <form
         method="get"
-        action="/admin/inquiries"
+        action="/manage-shop/inquiries"
         className="flex flex-wrap items-end gap-4 rounded-[1.4rem] bg-white p-5 ring-1 ring-oxford/8"
       >
         {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}

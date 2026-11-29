@@ -7,7 +7,7 @@ import { whatsappChatUrl } from "@/lib/whatsapp";
 export function WhatsAppBubble() {
   const pathname = usePathname();
   const { site } = useEdit();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/customize")) return null;
+  if (pathname.startsWith("/manage-shop") || pathname.startsWith("/customize")) return null;
   const href = whatsappChatUrl(site.chrome.whatsappPhone || site.chrome.payPhone);
   if (!href) return null;
 

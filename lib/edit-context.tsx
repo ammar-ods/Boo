@@ -117,7 +117,7 @@ export function EditProvider({
   const dirty = useMemo(() => JSON.stringify(site) !== JSON.stringify(baseline), [baseline, site]);
 
   useEffect(() => {
-    if (pathname.startsWith("/admin")) {
+    if (pathname.startsWith("/manage-shop")) {
       setEditing(false);
       setSelectedId(null);
     }

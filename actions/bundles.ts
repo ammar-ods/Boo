@@ -9,10 +9,10 @@ import { saveBundles } from "@/lib/local-db";
 
 export async function saveBundleList(bundles: Bundle[]) {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
   await saveBundles(bundles);
   revalidatePath("/");
   revalidatePath("/bundles");
   revalidatePath("/cart");
-  revalidatePath("/admin/bundles");
+  revalidatePath("/manage-shop/bundles");
 }

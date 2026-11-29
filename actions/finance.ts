@@ -15,7 +15,7 @@ import { getFinance, saveFinance } from "@/lib/local-db";
 
 async function requireAdmin() {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
 }
 
 function money(value: FormDataEntryValue | null) {
@@ -29,11 +29,11 @@ function day(value: FormDataEntryValue | null) {
 }
 
 function refresh() {
-  revalidatePath("/admin/accounting");
-  revalidatePath("/admin/accounting/sales");
-  revalidatePath("/admin/accounting/spendings");
-  revalidatePath("/admin/accounting/assets");
-  revalidatePath("/admin/accounting/settings");
+  revalidatePath("/manage-shop/accounting");
+  revalidatePath("/manage-shop/accounting/sales");
+  revalidatePath("/manage-shop/accounting/spendings");
+  revalidatePath("/manage-shop/accounting/assets");
+  revalidatePath("/manage-shop/accounting/settings");
 }
 
 export async function saveFinanceSale(formData: FormData) {
@@ -59,7 +59,7 @@ export async function saveFinanceSale(formData: FormData) {
   const sales = existing ? doc.sales.map((row) => (row.id === id ? sale : row)) : [sale, ...doc.sales];
   await saveFinance({ ...doc, sales });
   refresh();
-  redirect("/admin/accounting/sales?saved=1");
+  redirect("/manage-shop/accounting/sales?saved=1");
 }
 
 export async function deleteFinanceSale(formData: FormData) {
@@ -73,7 +73,7 @@ export async function deleteFinanceSale(formData: FormData) {
     ignoredLineKeys: removed?.lineKey ? [...doc.ignoredLineKeys, removed.lineKey] : doc.ignoredLineKeys,
   });
   refresh();
-  redirect("/admin/accounting/sales?deleted=1");
+  redirect("/manage-shop/accounting/sales?deleted=1");
 }
 
 export async function saveFinanceSpending(formData: FormData) {
@@ -92,7 +92,7 @@ export async function saveFinanceSpending(formData: FormData) {
   const spendings = id ? doc.spendings.map((item) => (item.id === id ? row : item)) : [row, ...doc.spendings];
   await saveFinance({ ...doc, spendings });
   refresh();
-  redirect("/admin/accounting/spendings?saved=1");
+  redirect("/manage-shop/accounting/spendings?saved=1");
 }
 
 export async function deleteFinanceSpending(formData: FormData) {
@@ -101,7 +101,7 @@ export async function deleteFinanceSpending(formData: FormData) {
   const doc = await getFinance();
   await saveFinance({ ...doc, spendings: doc.spendings.filter((row) => row.id !== id) });
   refresh();
-  redirect("/admin/accounting/spendings?deleted=1");
+  redirect("/manage-shop/accounting/spendings?deleted=1");
 }
 
 export async function saveFinanceAsset(formData: FormData) {
@@ -118,7 +118,7 @@ export async function saveFinanceAsset(formData: FormData) {
   const assets = id ? doc.assets.map((item) => (item.id === id ? row : item)) : [row, ...doc.assets];
   await saveFinance({ ...doc, assets });
   refresh();
-  redirect("/admin/accounting/assets?saved=1");
+  redirect("/manage-shop/accounting/assets?saved=1");
 }
 
 export async function deleteFinanceAsset(formData: FormData) {
@@ -127,7 +127,7 @@ export async function deleteFinanceAsset(formData: FormData) {
   const doc = await getFinance();
   await saveFinance({ ...doc, assets: doc.assets.filter((row) => row.id !== id) });
   refresh();
-  redirect("/admin/accounting/assets?deleted=1");
+  redirect("/manage-shop/accounting/assets?deleted=1");
 }
 
 export async function saveFinanceSettings(formData: FormData) {
@@ -159,5 +159,5 @@ export async function saveFinanceSettings(formData: FormData) {
     },
   });
   refresh();
-  redirect("/admin/accounting/settings?saved=1");
+  redirect("/manage-shop/accounting/settings?saved=1");
 }

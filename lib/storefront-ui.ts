@@ -40,7 +40,7 @@ export const CHECKOUT_RETURN_KEY = "boo-checkout-return";
 
 export function rememberShopPath(path: string) {
   if (typeof window === "undefined") return;
-  if (!path || path.startsWith("/checkout") || path.startsWith("/admin") || path.startsWith("/thanks")) return;
+  if (!path || path.startsWith("/checkout") || path.startsWith("/manage-shop") || path.startsWith("/thanks")) return;
   sessionStorage.setItem(CHECKOUT_RETURN_KEY, path);
 }
 

@@ -9,14 +9,14 @@ import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import { isLightColor } from "@/lib/color";
 import { NavAnchor } from "@/components/layout/nav-anchor";
-import { EditableCopy, EditableLoc } from "@/components/cms/editable-copy";
+import { EditableLoc } from "@/components/cms/editable-copy";
 import { pick, type NavLink } from "@/lib/site";
 
 export function SiteFooter() {
   const pathname = usePathname();
   const { locale, t } = useI18n();
   const { site, setChrome } = useEdit();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/customize")) return null;
+  if (pathname.startsWith("/manage-shop") || pathname.startsWith("/customize")) return null;
   if (!site.chrome.showFooter) return null;
 
   const links = site.chrome.navLinks.filter((link) => link.visible);
@@ -90,11 +90,6 @@ export function SiteFooter() {
               }
             />
           ))}
-          {site.chrome.footerShowStudio !== false ? (
-            <a href="/admin/login" className="mt-2 inline-block py-1.5 opacity-40 hover:opacity-100">
-              <EditableCopy k="studio" />
-            </a>
-          ) : null}
         </FooterAccordion>
       </div>
     </footer>

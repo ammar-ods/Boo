@@ -90,7 +90,7 @@ export function ProductForm({
             </select>
             <p className="text-[11px] text-muted-foreground">
               Manage the list in{" "}
-              <a href="/admin/categories" className="underline">
+              <a href="/manage-shop/categories" className="underline">
                 Categories
               </a>
               .

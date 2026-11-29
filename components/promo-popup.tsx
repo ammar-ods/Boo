@@ -64,14 +64,14 @@ export function PromoPopup() {
   const text = pick(promo.text, locale);
 
   useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
+    if (pathname.startsWith("/manage-shop")) return;
     if (!promo.live || !text) return;
     if (sessionStorage.getItem(dismissKey(text)) === "1") return;
     const show = window.setTimeout(() => setOpen(true), 600);
     return () => window.clearTimeout(show);
   }, [pathname, promo.live, text]);
 
-  if (pathname.startsWith("/admin") || !open || !promo.live || !text) return null;
+  if (pathname.startsWith("/manage-shop") || !open || !promo.live || !text) return null;
 
   function close() {
     setOpen(false);

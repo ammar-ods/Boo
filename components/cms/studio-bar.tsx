@@ -17,7 +17,7 @@ export function StudioNavButtons() {
   const pathname = usePathname();
   const { t } = useI18n();
   const { isAdmin, editing, dirty, saving, startEdit, stopEdit, save, discard } = useEdit();
-  if (!isAdmin || pathname.startsWith("/admin")) return null;
+  if (!isAdmin || pathname.startsWith("/manage-shop")) return null;
 
   return (
     <div className="pointer-events-none relative z-10 flex justify-end px-3 py-2 md:absolute md:end-2 md:top-1/2 md:z-[70] md:-translate-y-1/2 md:px-0 md:py-0">
@@ -54,7 +54,7 @@ export function StudioNavButtons() {
           </button>
         )}
         <a
-          href="/admin"
+          href="/manage-shop"
           className="h-9 rounded-full bg-white px-3.5 text-sm font-semibold leading-9 text-oxford ring-1 ring-oxford/10"
         >
           {t("studio")}
@@ -71,7 +71,7 @@ export function StudioChromePanel() {
   const [addOpen, setAddOpen] = useState(false);
   const [chromeTab, setChromeTab] = useState<null | "display" | "nav" | "pages" | "shop" | "footer">(null);
   const canEditSections = pageKey !== null;
-  if (!isAdmin || !editing || pathname.startsWith("/admin")) return null;
+  if (!isAdmin || !editing || pathname.startsWith("/manage-shop")) return null;
 
   function pickType(type: SectionType) {
     addSection(type);
@@ -612,15 +612,6 @@ function FooterEditor() {
             </div>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="accent-oxford"
-            checked={site.chrome.footerShowStudio !== false}
-            onChange={(event) => setChrome({ footerShowStudio: event.target.checked })}
-          />
-          Studio login link
-        </label>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"

@@ -18,24 +18,24 @@ import { loc, promoDay, type PromoCode, type ShopFormField } from "@/lib/site";
 export async function loginAdmin(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   if (!verifyAdminPassword(password)) {
-    redirect("/admin/login?error=1");
+    redirect("/manage-shop/login?error=1");
   }
   const jar = await cookies();
   jar.set(adminCookieName(), await createAdminSessionToken(), adminAuthCookieOptions(true));
   jar.set(adminMarkerName(), "1", adminAuthCookieOptions(false));
-  redirect("/admin");
+  redirect("/manage-shop");
 }
 
 export async function logoutAdmin() {
   const jar = await cookies();
   jar.delete(adminCookieName());
   jar.delete(adminMarkerName());
-  redirect("/admin/login");
+  redirect("/manage-shop/login");
 }
 
 async function requireAdmin() {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
 }
 
 export async function updateInquiryStatus(formData: FormData) {
@@ -53,28 +53,28 @@ export async function updateInquiryStatus(formData: FormData) {
     quoted_price,
     updated_at: new Date().toISOString(),
   });
-  revalidatePath("/admin/inquiries");
-  revalidatePath(`/admin/inquiries/${id}`);
+  revalidatePath("/manage-shop/inquiries");
+  revalidatePath(`/manage-shop/inquiries/${id}`);
 }
 
 export async function deleteInquiry(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  if (!id) redirect("/admin/inquiries?error=missing");
+  if (!id) redirect("/manage-shop/inquiries?error=missing");
   try {
     await deleteOrder(id);
   } catch {
-    redirect("/admin/inquiries?error=delete");
+    redirect("/manage-shop/inquiries?error=delete");
   }
-  revalidatePath("/admin/inquiries");
-  revalidatePath("/admin/inquiries", "layout");
-  revalidatePath("/admin/inquiries", "page");
-  redirect("/admin/inquiries?deleted=1");
+  revalidatePath("/manage-shop/inquiries");
+  revalidatePath("/manage-shop/inquiries", "layout");
+  revalidatePath("/manage-shop/inquiries", "page");
+  redirect("/manage-shop/inquiries?deleted=1");
 }
 
 export async function savePromo(formData: FormData) {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
   const site = await getSite();
   await saveSite({
     ...site,
@@ -94,12 +94,12 @@ export async function savePromo(formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/checkout");
-  revalidatePath("/admin/promo");
+  revalidatePath("/manage-shop/promo");
 }
 
 export async function saveShopSettings(formData: FormData) {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
   const site = await getSite();
   await saveSite({
     ...site,
@@ -139,13 +139,13 @@ export async function saveShopSettings(formData: FormData) {
   revalidatePath("/catalog");
   revalidatePath("/checkout");
   revalidatePath("/contact");
-  revalidatePath("/admin/settings");
-  revalidatePath("/admin/forms");
+  revalidatePath("/manage-shop/settings");
+  revalidatePath("/manage-shop/forms");
 }
 
 export async function saveFormsSettings(formData: FormData) {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
   const site = await getSite();
   await saveSite({
     ...site,
@@ -158,7 +158,7 @@ export async function saveFormsSettings(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/checkout");
   revalidatePath("/contact");
-  revalidatePath("/admin/forms");
+  revalidatePath("/manage-shop/forms");
 }
 
 function parsePromoCodes(raw: FormDataEntryValue | null, fallback: PromoCode[]): PromoCode[] {

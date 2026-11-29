@@ -56,7 +56,7 @@ export function SiteHeader() {
 
   const links = site.chrome.navLinks.filter((link) => link.visible);
 
-  if (pathname.startsWith("/admin") || pathname.startsWith("/customize")) return null;
+  if (pathname.startsWith("/manage-shop") || pathname.startsWith("/customize")) return null;
 
   return (
     <>

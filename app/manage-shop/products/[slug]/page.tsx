@@ -26,13 +26,13 @@ export default async function EditProductPage({
   }));
   if (!product) {
     redirect(
-      `/admin/products?error=${encodeURIComponent(`Saved, but "${slug}" is not readable yet. Check Table Editor → products.`)}`,
+      `/manage-shop/products?error=${encodeURIComponent(`Saved, but "${slug}" is not readable yet. Check Table Editor → products.`)}`,
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <Link href="/admin/products" className="text-sm text-boo-teal">
+      <Link href="/manage-shop/products" className="text-sm text-boo-teal">
         ← Products
       </Link>
       <div className="mb-6 mt-2 flex items-end justify-between gap-4">

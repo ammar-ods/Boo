@@ -19,12 +19,12 @@ export default async function EditCategoryPage({
   const { error, saved } = await searchParams;
   const site = await getSite();
   const section = (site.chrome.catalogSections ?? []).find((item) => item.id === id);
-  if (!section) redirect("/admin/categories?error=missing");
+  if (!section) redirect("/manage-shop/categories?error=missing");
   const products = await getCatalog();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
-      <Link href="/admin/categories" className="text-sm text-boo-teal">
+      <Link href="/manage-shop/categories" className="text-sm text-boo-teal">
         ← Categories
       </Link>
       <div className="mb-6 mt-2 flex items-end justify-between gap-4">

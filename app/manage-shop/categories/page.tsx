@@ -30,7 +30,7 @@ export default async function AdminCategoriesPage({
             These tiles appear on the shop page, under Shop in the nav, and in Discipline.
           </p>
         </div>
-        <Link href="/admin/categories/new" className="rounded-full bg-boo-pink px-4 py-2 font-heading text-white">
+        <Link href="/manage-shop/categories/new" className="rounded-full bg-boo-pink px-4 py-2 font-heading text-white">
           New category
         </Link>
       </div>
@@ -38,7 +38,7 @@ export default async function AdminCategoriesPage({
         {sections.map((section) => (
           <Link
             key={section.id}
-            href={`/admin/categories/${section.id}`}
+            href={`/manage-shop/categories/${section.id}`}
             className="overflow-hidden rounded-[1.4rem] bg-white ring-1 ring-foreground/10 transition hover:-translate-y-0.5"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

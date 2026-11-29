@@ -49,7 +49,7 @@ export default async function AdminInvoicePage({
 
   return (
     <div className="invoice-sheet mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
-      <Link href={`/admin/inquiries/${inquiry.id}`} className="invoice-actions text-sm text-oxford/70 hover:text-oxford">
+      <Link href={`/manage-shop/inquiries/${inquiry.id}`} className="invoice-actions text-sm text-oxford/70 hover:text-oxford">
         ← Back to order
       </Link>
       <div className="mt-4">

@@ -325,6 +325,7 @@ export const APP_CMS_SLUGS = new Set(["bundles", "cart"]);
 
 export const RESERVED_PAGE_SLUGS = new Set([
   "admin",
+  "manage-shop",
   "api",
   "bundles",
   "cart",
@@ -360,7 +361,7 @@ export function normalizeNavHref(href: string) {
   const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
   const [pathPart, query = ""] = withSlash.split("?");
   const path = pathPart.replace(/\/+$/, "") || "/";
-  if (APP_PATHS.has(path) || path.startsWith("/catalog") || path.startsWith("/product/") || path.startsWith("/customize/") || path.startsWith("/admin")) {
+  if (APP_PATHS.has(path) || path.startsWith("/catalog") || path.startsWith("/product/") || path.startsWith("/customize/") || path.startsWith("/manage-shop")) {
     return query ? `${path}?${query}` : path;
   }
   if (path.startsWith("/p/")) {

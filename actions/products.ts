@@ -234,7 +234,7 @@ async function uploadViewFile(slug: string, file: File) {
 
 async function requireAdmin() {
   const token = (await cookies()).get(adminCookieName())?.value;
-  if (!(await isValidAdminSession(token))) redirect("/admin/login");
+  if (!(await isValidAdminSession(token))) redirect("/manage-shop/login");
 }
 
 export async function createProduct(formData: FormData) {
@@ -244,16 +244,16 @@ export async function createProduct(formData: FormData) {
     const existing = await getCatalogProduct(product.slug);
     if (existing) {
       redirect(
-        `/admin/products/new?error=${encodeURIComponent("That slug already exists. Pick another name.")}`,
+        `/manage-shop/products/new?error=${encodeURIComponent("That slug already exists. Pick another name.")}`,
       );
     }
     const saved = await upsertProduct(product);
     revalidateProductPages(saved.slug, saved.category);
-    redirect(`/admin/products?created=${encodeURIComponent(saved.name)}`);
+    redirect(`/manage-shop/products?created=${encodeURIComponent(saved.name)}`);
   } catch (error) {
     if (isNextRedirect(error)) throw error;
     const message = error instanceof Error ? error.message : "Could not create product";
-    redirect(`/admin/products/new?error=${encodeURIComponent(message)}`);
+    redirect(`/manage-shop/products/new?error=${encodeURIComponent(message)}`);
   }
 }
 
@@ -271,12 +271,12 @@ export async function updateProduct(formData: FormData) {
       await upsertProduct(product);
     }
     revalidateProductPages(product.slug, product.category);
-    redirect(`/admin/products/${product.slug}?saved=1`);
+    redirect(`/manage-shop/products/${product.slug}?saved=1`);
   } catch (error) {
     if (isNextRedirect(error)) throw error;
     const slug = String(formData.get("originalSlug") || "new");
     const message = error instanceof Error ? error.message : "Could not update product";
-    redirect(`/admin/products/${slug}?error=${encodeURIComponent(message)}`);
+    redirect(`/manage-shop/products/${slug}?error=${encodeURIComponent(message)}`);
   }
 }
 
@@ -296,12 +296,12 @@ export async function removeProduct(formData: FormData) {
     await deleteProduct(slug);
     revalidateProductPages(slug);
   }
-  redirect("/admin/products?deleted=1");
+  redirect("/manage-shop/products?deleted=1");
 }
 
 function revalidateProductPages(slug: string, category?: string) {
-  revalidatePath("/admin/products");
-  revalidatePath(`/admin/products/${slug}`);
+  revalidatePath("/manage-shop/products");
+  revalidatePath(`/manage-shop/products/${slug}`);
   revalidatePath("/");
   revalidatePath("/catalog");
   revalidatePath(`/customize/${slug}`);

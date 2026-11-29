@@ -68,7 +68,7 @@ export default async function InquiriesPage({
               className="flex flex-col overflow-hidden rounded-[1.6rem] bg-white shadow-[0_12px_32px_-24px_rgba(10,37,64,0.28)] ring-1 ring-oxford/8 sm:flex-row"
             >
               <Link
-                href={`/admin/inquiries/${row.id}`}
+                href={`/manage-shop/inquiries/${row.id}`}
                 className="flex min-w-0 flex-1 flex-col transition hover:bg-cream/70 sm:flex-row"
               >
                 <div className="h-36 w-full shrink-0 bg-[#f6f3ee] sm:h-auto sm:w-32">

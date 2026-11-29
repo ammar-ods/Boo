@@ -36,7 +36,7 @@ export default async function AdminProductsPage({
           <h1 className="font-heading text-4xl">Products</h1>
         </div>
         <Link
-          href="/admin/products/new"
+          href="/manage-shop/products/new"
           className="rounded-full bg-boo-pink px-4 py-2 font-heading text-white"
         >
           New product
@@ -46,7 +46,7 @@ export default async function AdminProductsPage({
         {products.map((product) => (
           <Link
             key={product.slug}
-            href={`/admin/products/${product.slug}`}
+            href={`/manage-shop/products/${product.slug}`}
             className="overflow-hidden rounded-[1.4rem] bg-white ring-1 ring-foreground/10 transition hover:-translate-y-0.5"
           >
             {productThumbnail(product) ? (

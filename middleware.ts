@@ -3,7 +3,7 @@ import { adminAuthCookieOptions, adminCookieName, adminMarkerName, isValidAdminS
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!pathname.startsWith("/admin") || pathname.startsWith("/admin/login")) {
+  if (!pathname.startsWith("/manage-shop") || pathname.startsWith("/manage-shop/login")) {
     return NextResponse.next();
   }
 
@@ -17,10 +17,10 @@ export async function middleware(request: NextRequest) {
   }
 
   const login = request.nextUrl.clone();
-  login.pathname = "/admin/login";
+  login.pathname = "/manage-shop/login";
   return NextResponse.redirect(login);
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/manage-shop", "/manage-shop/:path*"],
 };

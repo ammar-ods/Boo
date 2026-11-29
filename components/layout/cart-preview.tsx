@@ -21,7 +21,7 @@ export function CartPreview() {
   const remove = useCart((s) => s.remove);
   const total = cartTotal(items);
   const count = cartCount(items);
-  if (pathname.startsWith("/admin") || pathname.startsWith("/customize")) return null;
+  if (pathname.startsWith("/manage-shop") || pathname.startsWith("/customize")) return null;
 
   return (
     <div className={`fixed inset-0 z-[70] ${open ? "pointer-events-auto" : "pointer-events-none"}`}>

@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/admin/accounting", label: "Dashboard" },
-  { href: "/admin/accounting/sales", label: "Sales" },
-  { href: "/admin/accounting/spendings", label: "Spendings" },
-  { href: "/admin/accounting/assets", label: "Assets" },
-  { href: "/admin/accounting/settings", label: "Settings" },
+  { href: "/manage-shop/accounting", label: "Dashboard" },
+  { href: "/manage-shop/accounting/sales", label: "Sales" },
+  { href: "/manage-shop/accounting/spendings", label: "Spendings" },
+  { href: "/manage-shop/accounting/assets", label: "Assets" },
+  { href: "/manage-shop/accounting/settings", label: "Settings" },
 ];
 
 export function FinanceNav() {

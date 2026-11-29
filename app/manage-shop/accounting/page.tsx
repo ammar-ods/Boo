@@ -43,7 +43,7 @@ export default async function AccountingDashboardPage() {
               Sales on this sheet are fulfilled orders only. Pending and quoted orders stay here until you confirm them.
             </p>
           </div>
-          <Link href="/admin/inquiries" className="font-heading text-sm text-oxford/70 hover:text-oxford">
+          <Link href="/manage-shop/inquiries" className="font-heading text-sm text-oxford/70 hover:text-oxford">
             Orders inbox
           </Link>
         </div>
@@ -55,7 +55,7 @@ export default async function AccountingDashboardPage() {
               return (
                 <Link
                   key={order.id}
-                  href={`/admin/inquiries/${order.id}`}
+                  href={`/manage-shop/inquiries/${order.id}`}
                   className="flex items-center justify-between gap-4 rounded-2xl bg-cream/70 px-4 py-3 ring-1 ring-oxford/8 hover:bg-cream"
                 >
                   <div className="min-w-0">

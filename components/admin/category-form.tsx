@@ -99,7 +99,7 @@ export function CategoryForm({
           </div>
           {section ? (
             <Link
-              href={`/admin/products/new?category=${encodeURIComponent(section.id)}`}
+              href={`/manage-shop/products/new?category=${encodeURIComponent(section.id)}`}
               className="rounded-full bg-oxford px-4 py-2 text-sm font-heading text-white"
             >
               New product

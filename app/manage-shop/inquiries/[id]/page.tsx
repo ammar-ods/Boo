@@ -44,7 +44,7 @@ export default async function InquiryDetailPage({
   if (remoteError) {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-        <Link href="/admin/inquiries" className="inline-flex min-h-10 items-center text-sm text-oxford/70 hover:text-oxford">
+        <Link href="/manage-shop/inquiries" className="inline-flex min-h-10 items-center text-sm text-oxford/70 hover:text-oxford">
           ← All orders
         </Link>
         <div className="mt-6">
@@ -79,7 +79,7 @@ export default async function InquiryDetailPage({
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <Link href="/admin/inquiries" className="inline-flex min-h-10 items-center text-sm text-oxford/70 hover:text-oxford">
+      <Link href="/manage-shop/inquiries" className="inline-flex min-h-10 items-center text-sm text-oxford/70 hover:text-oxford">
         ← All orders
       </Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -91,7 +91,7 @@ export default async function InquiryDetailPage({
           </p>
         </div>
         <Link
-          href={`/admin/inquiries/${inquiry.id}/invoice`}
+          href={`/manage-shop/inquiries/${inquiry.id}/invoice`}
           className="rounded-full bg-oxford px-4 py-2 font-heading text-sm text-white"
         >
           Download invoice PDF
