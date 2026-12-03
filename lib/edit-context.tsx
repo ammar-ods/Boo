@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { flashStatus } from "@/components/status-flash";
@@ -116,6 +117,8 @@ export function EditProvider({
     return (site.pages ?? []).find((page) => page.slug === pageKey)?.sections ?? [];
   }, [pageKey, site.pages, site.sections]);
   const dirty = useMemo(() => JSON.stringify(site) !== JSON.stringify(baseline), [baseline, site]);
+  const siteRef = useRef(site);
+  siteRef.current = site;
 
   useEffect(() => {
     if (pathname.startsWith("/manage-shop")) {
@@ -172,10 +175,21 @@ export function EditProvider({
   }, [router]);
 
   const save = useCallback(async () => {
+    if (typeof document !== "undefined") {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.isContentEditable) {
+        flushSync(() => {
+          active.blur();
+        });
+      }
+    }
     setSaving(true);
-    await persistDocument(site);
-    setSaving(false);
-  }, [persistDocument, site]);
+    try {
+      await persistDocument(siteRef.current);
+    } finally {
+      setSaving(false);
+    }
+  }, [persistDocument]);
 
   const setChrome = useCallback((chrome: Partial<SiteChrome>) => {
     setSite((current) => ({

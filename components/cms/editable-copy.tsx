@@ -1,6 +1,6 @@
 "use client";
 
-import type { ElementType } from "react";
+import { useLayoutEffect, useRef, type ElementType } from "react";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -32,11 +32,25 @@ export function EditableText({
   className?: string;
 }) {
   const { editing, isAdmin } = useEdit();
+  const nodeRef = useRef<HTMLElement | null>(null);
+  const focusedRef = useRef(false);
+  const seedRef = useRef(value);
+
+  useLayoutEffect(() => {
+    const node = nodeRef.current;
+    if (!node || focusedRef.current) return;
+    if (node.textContent !== value) node.textContent = value;
+  }, [value]);
+
   if (!(editing && isAdmin && onChange)) {
     return <Tag className={className}>{value}</Tag>;
   }
   return (
     <Tag
+      ref={(node: HTMLElement | null) => {
+        nodeRef.current = node;
+        if (node && !focusedRef.current && node.textContent !== value) node.textContent = value;
+      }}
       className={cn("rounded-sm outline-dashed outline-1 outline-oxford/25", className)}
       contentEditable
       suppressContentEditableWarning
@@ -45,11 +59,18 @@ export function EditableText({
         event.preventDefault();
       }}
       onPointerDown={(event: { stopPropagation: () => void }) => event.stopPropagation()}
+      onFocus={() => {
+        focusedRef.current = true;
+      }}
+      onInput={(event: { currentTarget: HTMLElement }) => {
+        onChange(event.currentTarget.textContent ?? "");
+      }}
       onBlur={(event: { currentTarget: HTMLElement }) => {
+        focusedRef.current = false;
         onChange(event.currentTarget.textContent ?? "");
       }}
     >
-      {value}
+      {seedRef.current}
     </Tag>
   );
 }
@@ -80,10 +101,10 @@ export function EditableCopy({
       onChange={(next) => {
         const loc = { ar: stored?.ar || t(k), en: stored?.en || t(k), [locale]: next };
         if (COMMERCE_KEY_SET.has(k)) {
-          setCommerce({ copy: { ...site.commerce.copy, [k]: loc } });
+          setCommerce({ copy: { [k]: loc } });
           return;
         }
-        setChrome({ copy: { ...site.chrome.copy, [k]: loc } });
+        setChrome({ copy: { [k]: loc } });
       }}
     />
   );
