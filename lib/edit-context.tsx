@@ -30,6 +30,9 @@ import {
   type SiteSection,
 } from "@/lib/site";
 
+type ChromePatch = Partial<Omit<SiteChrome, "copy">> & { copy?: Partial<SiteChrome["copy"]> };
+type CommercePatch = Partial<Omit<Commerce, "copy">> & { copy?: Partial<Commerce["copy"]> };
+
 type EditContextValue = {
   isAdmin: boolean;
   editing: boolean;
@@ -42,8 +45,8 @@ type EditContextValue = {
   stopEdit: () => void;
   save: () => Promise<void>;
   discard: () => void;
-  setChrome: (chrome: Partial<SiteChrome>) => void;
-  setCommerce: (commerce: Partial<Commerce>) => void;
+  setChrome: (chrome: ChromePatch) => void;
+  setCommerce: (commerce: CommercePatch) => void;
   setNavLinks: (links: NavLink[]) => void;
   patchSection: (
     id: string,
@@ -191,7 +194,7 @@ export function EditProvider({
     }
   }, [persistDocument]);
 
-  const setChrome = useCallback((chrome: Partial<SiteChrome>) => {
+  const setChrome = useCallback((chrome: ChromePatch) => {
     setSite((current) => ({
       ...current,
       chrome: {
@@ -202,7 +205,7 @@ export function EditProvider({
     }));
   }, []);
 
-  const setCommerce = useCallback((commerce: Partial<Commerce>) => {
+  const setCommerce = useCallback((commerce: CommercePatch) => {
     setSite((current) => ({
       ...current,
       commerce: {
