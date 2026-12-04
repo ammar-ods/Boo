@@ -1405,9 +1405,14 @@ function looksArabic(value: string) {
 
 function fillLoc(current: Localized | undefined, fallback: Localized | undefined) {
   if (!current) return fallback;
-  if (current.en && current.en !== current.ar && !looksArabic(current.en)) return current;
-  if (looksArabic(current.ar) && fallback?.en) return { ar: current.ar, en: fallback.en };
-  return current;
+  const ar = current.ar ?? "";
+  const en = current.en ?? "";
+  if (en && !looksArabic(en)) return { ar: ar || fallback?.ar || "", en };
+  if (looksArabic(ar) && fallback?.en && (!en || looksArabic(en))) {
+    return { ar, en: fallback.en };
+  }
+  if (ar || en) return { ar: ar || fallback?.ar || "", en: en || fallback?.en || ar };
+  return fallback;
 }
 
 function fillMissingEnglish(section: SiteSection): SiteSection {

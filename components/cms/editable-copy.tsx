@@ -1,10 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ElementType } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ElementType } from "react";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import {
   COMMERCE_COPY_KEYS,
+  DEFAULT_COMMERCE_COPY,
+  DEFAULT_STOREFRONT_COPY,
   pick,
   type CommerceCopyKey,
   type CopyKey,
@@ -25,16 +27,17 @@ export function EditableText({
   onChange,
   as: Tag = "span",
   className,
+  style,
 }: {
   value: string;
   onChange?: (next: string) => void;
   as?: ElementType;
   className?: string;
+  style?: CSSProperties;
 }) {
   const { editing, isAdmin } = useEdit();
   const nodeRef = useRef<HTMLElement | null>(null);
   const focusedRef = useRef(false);
-  const seedRef = useRef(value);
 
   useLayoutEffect(() => {
     const node = nodeRef.current;
@@ -43,7 +46,11 @@ export function EditableText({
   }, [value]);
 
   if (!(editing && isAdmin && onChange)) {
-    return <Tag className={className}>{value}</Tag>;
+    return (
+      <Tag className={className} style={style}>
+        {value}
+      </Tag>
+    );
   }
   return (
     <Tag
@@ -52,6 +59,7 @@ export function EditableText({
         if (node && !focusedRef.current && node.textContent !== value) node.textContent = value;
       }}
       className={cn("rounded-sm outline-dashed outline-1 outline-oxford/25", className)}
+      style={style}
       contentEditable
       suppressContentEditableWarning
       onClick={(event: { stopPropagation: () => void; preventDefault: () => void }) => {
@@ -69,9 +77,7 @@ export function EditableText({
         focusedRef.current = false;
         onChange(event.currentTarget.textContent ?? "");
       }}
-    >
-      {seedRef.current}
-    </Tag>
+    />
   );
 }
 
@@ -99,7 +105,14 @@ export function EditableCopy({
       className={className}
       value={show}
       onChange={(next) => {
-        const loc = { ar: stored?.ar || t(k), en: stored?.en || t(k), [locale]: next };
+        const fallback = COMMERCE_KEY_SET.has(k)
+          ? DEFAULT_COMMERCE_COPY[k as CommerceCopyKey]
+          : DEFAULT_STOREFRONT_COPY[k as StorefrontCopyKey];
+        const loc = {
+          ar: stored?.ar || fallback.ar,
+          en: stored?.en || fallback.en,
+          [locale]: next,
+        };
         if (COMMERCE_KEY_SET.has(k)) {
           setCommerce({ copy: { [k]: loc } });
           return;
@@ -116,12 +129,14 @@ export function EditableLoc({
   fallback,
   as,
   className,
+  style,
 }: {
   value?: Localized;
   onChange: (next: Localized) => void;
   fallback: string;
   as?: ElementType;
   className?: string;
+  style?: CSSProperties;
 }) {
   const { locale } = useI18n();
   const raw = pick(value, locale)?.trim() || fallback;
@@ -129,6 +144,7 @@ export function EditableLoc({
     <EditableText
       as={as}
       className={className}
+      style={style}
       value={raw}
       onChange={(next) => onChange({ ar: value?.ar || fallback, en: value?.en || fallback, [locale]: next })}
     />

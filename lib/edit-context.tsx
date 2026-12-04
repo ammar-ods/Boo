@@ -128,11 +128,11 @@ export function EditProvider({
   }, [pathname]);
 
   useEffect(() => {
-    if (dirty) return;
+    if (dirty || editing) return;
     const next = cloneSite(initial);
     setSite((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     setBaseline((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
-  }, [dirty, initial]);
+  }, [dirty, editing, initial]);
 
   const startEdit = useCallback(() => {
     if (!isAdmin) return;

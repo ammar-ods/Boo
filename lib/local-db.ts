@@ -1019,6 +1019,7 @@ export async function saveSite(site: SiteDocument): Promise<{ site: SiteDocument
   const migrated = syncCategoriesIntoSite(migrateSite(site));
   memorySite = migrated;
   clearStorefrontCache();
+  writeStorefrontCache("site", migrated);
   const wroteLocal = await writeJson(SITE_FILE, migrated);
   if (await writeRemoteSite(migrated)) {
     return { site: migrated, persist: "supabase" };

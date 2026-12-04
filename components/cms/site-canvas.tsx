@@ -13,7 +13,7 @@ import { BannerSlideshow } from "@/components/cms/banner-slideshow";
 import { ResponsiveImg } from "@/components/cms/responsive-img";
 import { BundlesGrid } from "@/components/shop/bundles-grid";
 import type { Bundle } from "@/lib/bundles";
-import { EditableCopy } from "@/components/cms/editable-copy";
+import { EditableCopy, EditableLoc } from "@/components/cms/editable-copy";
 import { PageProducts } from "@/components/cms/page-products";
 import { CartSuggestions } from "@/components/shop/cart-suggestions";
 import { useEdit } from "@/lib/edit-context";
@@ -387,7 +387,7 @@ function SectionView({
   index?: number;
   priority?: boolean;
 }) {
-  const { pageKey, site } = useEdit();
+  const { pageKey, site, editing, patchSection } = useEdit();
   const fontSize = section.style.fontSize ?? 36;
   const image = pick(section.content.image, locale);
   const imageMobile = pick(section.content.imageMobile, locale);
@@ -407,18 +407,20 @@ function SectionView({
   const showSecondary =
     section.style.showSecondaryCta !== false && Boolean(pick(section.content.secondaryCtaLabel, locale));
 
-  function text(key: keyof SiteSection["content"], className: string, as: "h1" | "h2" | "p" = "p") {
-    const Tag = as;
-    const value = pick(section.content[key] as Localized | undefined, locale);
-    if (!value) return null;
+  function text(key: "eyebrow" | "title" | "body", className: string, as: "h1" | "h2" | "p" = "p") {
+    const locValue = section.content[key];
+    const value = pick(locValue, locale);
+    if (!value && !editing) return null;
     const min = Math.min(22, Math.round(fontSize * 0.42));
     return (
-      <Tag
+      <EditableLoc
+        as={as}
         className={className}
         style={as === "h1" || as === "h2" ? { fontSize: `clamp(${min}px, 6.2vw, ${fontSize}px)` } : undefined}
-      >
-        {value}
-      </Tag>
+        value={locValue}
+        fallback=""
+        onChange={(next) => patchSection(section.id, { content: { [key]: next } })}
+      />
     );
   }
 
