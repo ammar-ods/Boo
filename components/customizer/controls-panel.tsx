@@ -17,6 +17,7 @@ import {
 import { localizedChoice, productAllowsImage, productAllowsText, productOptions, type Product } from "@/lib/products";
 import { useI18n } from "@/lib/i18n";
 import { useCustomizerStore } from "@/lib/store/customizer-store";
+import { customerFileProblem } from "@/lib/customer-file";
 import { forgetFile, rememberFile } from "@/lib/upload-registry";
 import type { CanvasHandle } from "./fabric-canvas";
 import { toast } from "sonner";
@@ -49,6 +50,10 @@ export function ControlsPanel({
     async (files: File[]) => {
       if (!canvas) return;
       for (const file of files) {
+        if (customerFileProblem(file)) {
+          toast.error(t(customerFileProblem(file) === "large" ? "fileTooBig" : "fileType"));
+          continue;
+        }
         const id = crypto.randomUUID();
         rememberFile(id, file);
         addAsset({
@@ -72,10 +77,15 @@ export function ControlsPanel({
     accept: {
       "image/png": [".png"],
       "image/jpeg": [".jpg", ".jpeg"],
-      "image/svg+xml": [".svg"],
+      "image/webp": [".webp"],
       "application/pdf": [".pdf"],
     },
+    maxSize: 5 * 1024 * 1024,
     multiple: true,
+    onDropRejected: (rejections) => {
+      const large = rejections.some((item) => item.errors.some((error) => error.code === "file-too-large"));
+      toast.error(t(large ? "fileTooBig" : "fileType"));
+    },
   });
 
   const allowImage = productAllowsImage(product);

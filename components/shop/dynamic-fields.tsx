@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n";
+import { fieldLimit } from "@/lib/form-limits";
 import { pick, type ShopFormField } from "@/lib/site";
 
 export function DynamicShopFields({
@@ -23,6 +24,7 @@ export function DynamicShopFields({
                 name={field.key}
                 required={field.required}
                 rows={3}
+                maxLength={fieldLimit(field)}
                 defaultValue={defaults?.[field.key] ?? ""}
                 className="mt-1 w-full rounded-2xl border border-border bg-white px-4 py-3"
               />
@@ -32,6 +34,7 @@ export function DynamicShopFields({
                 required={field.required}
                 type={field.type === "email" ? "email" : "text"}
                 inputMode={field.type === "tel" ? "tel" : undefined}
+                maxLength={fieldLimit(field)}
                 defaultValue={defaults?.[field.key] ?? ""}
                 className="mt-1 h-11 w-full rounded-full border border-border bg-white px-4"
               />

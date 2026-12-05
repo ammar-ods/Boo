@@ -21,7 +21,6 @@ import { removeNavCategory, upsertNavCategory } from "@/lib/categories";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import { loc, pageSlugify, pick, type CatalogSection } from "@/lib/site";
-import { EditableCopy } from "@/components/cms/editable-copy";
 
 const ICONS: LucideIcon[] = [MoonStar, Heart, Baby, Frame, Gift, Shirt, CupSoda, Trees, Package, Sparkles];
 
@@ -187,28 +186,5 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     </div>
   );
 
-  if (embedded) return grid;
-
-  return (
-    <div className="bg-cream">
-      <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-12 lg:px-12">
-        <div className="mb-8 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <EditableCopy
-              k="shopByOccasion"
-              as="span"
-              className="mb-1 block text-[11px] font-bold tracking-[0.16em] text-[#C59B27] uppercase"
-            />
-            <EditableCopy
-              k="sectionsTitle"
-              as="h2"
-              className="block min-w-0 text-balance font-heading text-2xl font-bold leading-tight text-oxford sm:text-[32px]"
-            />
-          </div>
-          <EditableCopy k="sectionsBody" as="p" className="min-w-0 max-w-md text-sm text-pretty text-muted-foreground sm:max-w-xs lg:max-w-md" />
-        </div>
-        {grid}
-      </div>
-    </div>
-  );
+  return grid;
 }

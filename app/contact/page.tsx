@@ -10,7 +10,7 @@ import { startRouteLoading } from "@/components/layout/route-loading";
 import { DynamicShopFields } from "@/components/shop/dynamic-fields";
 
 export default function ContactPage() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { site } = useEdit();
   const fields = site.commerce.contactFields ?? [];
 
@@ -37,7 +37,8 @@ export default function ContactPage() {
       }),
     });
     if (!response.ok) {
-      toast.error("Could not send");
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      toast.error(payload.error === "too_long" ? t("textTooLong") : "Could not send");
       return;
     }
     const result = (await response.json()) as { reference?: string };

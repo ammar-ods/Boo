@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import type { Product, ProductView } from "@/lib/products";
 import { MUG_WRAP_FLAT, productAllowsImage, productViews } from "@/lib/products";
 import { useCustomizerStore } from "@/lib/store/customizer-store";
+import { CUSTOMER_FILE_ACCEPT, customerFileProblem } from "@/lib/customer-file";
+import { useI18n } from "@/lib/i18n";
 import { rememberFile } from "@/lib/upload-registry";
 
 type FabricMod = typeof import("fabric");
@@ -41,6 +44,7 @@ export function FabricCanvas({
   onReady: (handle: CanvasHandle) => void;
   onDesignChange?: (overlay: string | null) => void;
 }) {
+  const { t } = useI18n();
   const hostRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -511,12 +515,16 @@ export function FabricCanvas({
       <input
         ref={fileRef}
         type="file"
-        accept="image/png,image/jpeg,image/svg+xml,application/pdf,.png,.jpg,.jpeg,.svg,.pdf"
+        accept={CUSTOMER_FILE_ACCEPT}
         className="sr-only"
         onChange={async (event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
           if (!file) return;
+          if (customerFileProblem(file)) {
+            toast.error(t(customerFileProblem(file) === "large" ? "fileTooBig" : "fileType"));
+            return;
+          }
           const id = crypto.randomUUID();
           rememberFile(id, file);
           addAsset({

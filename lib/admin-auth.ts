@@ -77,5 +77,12 @@ function productionSecretReady() {
 export function verifyAdminPassword(password: string) {
   if (process.env.NODE_ENV === "production" && !productionSecretReady()) return false;
   const expected = process.env.ADMIN_PASSWORD || "boo-studio";
-  return password === expected;
+  const actualBytes = new TextEncoder().encode(password);
+  const expectedBytes = new TextEncoder().encode(expected);
+  const length = Math.max(actualBytes.length, expectedBytes.length);
+  let mismatch = actualBytes.length === expectedBytes.length ? 0 : 1;
+  for (let i = 0; i < length; i += 1) {
+    mismatch |= (actualBytes[i] ?? 0) ^ (expectedBytes[i] ?? 0);
+  }
+  return mismatch === 0;
 }

@@ -14,17 +14,18 @@ import { CartLines } from "@/components/shop/cart-lines";
 import { DynamicShopFields } from "@/components/shop/dynamic-fields";
 import { FreeShippingMeter } from "@/components/shop/free-shipping-meter";
 import { flashStatus } from "@/components/status-flash";
+import { CUSTOMER_FILE_ACCEPT, customerFileProblem } from "@/lib/customer-file";
+import { FORM_LIMITS } from "@/lib/form-limits";
+import { storeOrderAsset } from "@/lib/order-assets";
 import { shopReturnPath } from "@/lib/storefront-ui";
 import { startRouteLoading } from "@/components/layout/route-loading";
 import { Banknote, Lock, QrCode } from "lucide-react";
 
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Could not read file"));
-    reader.readAsDataURL(file);
-  });
+function shopError(code: string | undefined, translate: (key: string) => string, fallback: string) {
+  if (code === "file_large") return translate("fileTooBig");
+  if (code === "file_type") return translate("fileType");
+  if (code === "too_long") return translate("textTooLong");
+  return fallback;
 }
 
 export function CheckoutForm({
@@ -104,7 +105,17 @@ export function CheckoutForm({
         toast.error(t("receipt"));
         return;
       }
-      receiptUrl = await readFileAsDataUrl(receipt);
+      if (customerFileProblem(receipt)) {
+        toast.error(t(customerFileProblem(receipt) === "large" ? "fileTooBig" : "fileType"));
+        return;
+      }
+      try {
+        receiptUrl = await storeOrderAsset(receipt);
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "";
+        toast.error(shopError(code, t, t("fileType")));
+        return;
+      }
     }
     setBusy(true);
     const response = await fetch("/api/checkout", {
@@ -145,7 +156,7 @@ export function CheckoutForm({
     setBusy(false);
     if (!response.ok) {
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      toast.error(payload.error || "Checkout failed");
+      toast.error(shopError(payload.error, t, "Checkout failed"));
       return;
     }
     const payload = (await response.json()) as { ref: string };
@@ -314,6 +325,7 @@ export function CheckoutForm({
       <div className="mt-4 flex gap-2">
         <input
           value={promoInput}
+          maxLength={FORM_LIMITS.promo}
           onChange={(event) => setPromoInput(event.target.value)}
           placeholder={pick(site.commerce.copy.promoCode, locale) || t("promoCode")}
           className="h-11 min-w-0 flex-1 rounded-full border border-border bg-white px-4 text-sm"
@@ -422,6 +434,7 @@ export function CheckoutForm({
                       required={method === "online"}
                       name="transferPhone"
                       inputMode="tel"
+                      maxLength={FORM_LIMITS.phone}
                       className="mt-1 h-11 w-full rounded-full border border-oxford/20 bg-cream px-4"
                     />
                   </label>
@@ -429,15 +442,24 @@ export function CheckoutForm({
                     <EditableCopy k="receipt" />
                     <span className="mt-1 flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-oxford/20 bg-cream px-4 py-6 text-center">
                       <span className="font-heading text-oxford">{receiptName || pick(site.commerce.copy.receipt, locale) || t("receipt")}</span>
-                      <EditableCopy k="receiptHint" as="span" className="mt-1 text-xs text-muted-foreground" />
+                      <span className="mt-1 text-xs text-muted-foreground">{t("receiptHint")}</span>
                     </span>
                     <input
                       required={method === "online"}
                       name="receipt"
                       type="file"
-                      accept="image/*"
+                      accept={CUSTOMER_FILE_ACCEPT}
                       className="sr-only"
-                      onChange={(event) => setReceiptName(event.target.files?.[0]?.name ?? "")}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file && customerFileProblem(file)) {
+                          toast.error(t(customerFileProblem(file) === "large" ? "fileTooBig" : "fileType"));
+                          event.target.value = "";
+                          setReceiptName("");
+                          return;
+                        }
+                        setReceiptName(file?.name ?? "");
+                      }}
                     />
                   </label>
                 </div>

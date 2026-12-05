@@ -14,6 +14,8 @@ import { useCustomizerStore } from "@/lib/store/customizer-store";
 import type { Product } from "@/lib/products";
 import { productViews } from "@/lib/products";
 import { startRouteLoading } from "@/components/layout/route-loading";
+import { customerFileProblem } from "@/lib/customer-file";
+import { FORM_LIMITS } from "@/lib/form-limits";
 
 export function InquiryForm({
   product,
@@ -99,10 +101,13 @@ export function InquiryForm({
           new File([item.blob], `${item.id}.jpg`, { type: "image/jpeg" }),
         );
       });
-      allRememberedFiles().forEach((file) => {
-        if (file.size > 4_000_000) return;
+      for (const file of allRememberedFiles()) {
+        if (customerFileProblem(file)) {
+          toast.error(customerFileProblem(file) === "large" ? "File must be 5 MB or smaller" : "Use a JPG, PNG, WEBP, or PDF");
+          return;
+        }
         data.append("production", file);
-      });
+      }
 
       const response = await fetch("/api/inquiry", { method: "POST", body: data });
       const result = (await response.json().catch(() => null)) as
@@ -134,7 +139,7 @@ export function InquiryForm({
       <input type="hidden" {...form.register("productName")} />
       <div className="space-y-1.5">
         <Label htmlFor="customerName">Your name</Label>
-        <Input id="customerName" {...form.register("customerName")} />
+        <Input id="customerName" maxLength={FORM_LIMITS.name} {...form.register("customerName")} />
         {form.formState.errors.customerName ? (
           <p className="text-xs text-destructive">
             {form.formState.errors.customerName.message}
@@ -146,6 +151,7 @@ export function InquiryForm({
         <Input
           id="customerPhone"
           placeholder="+20 …"
+          maxLength={FORM_LIMITS.phone}
           {...form.register("customerPhone")}
         />
         {form.formState.errors.customerPhone ? (
@@ -156,13 +162,14 @@ export function InquiryForm({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="customerEmail">Email (optional)</Label>
-        <Input id="customerEmail" type="email" {...form.register("customerEmail")} />
+        <Input id="customerEmail" type="email" maxLength={FORM_LIMITS.email} {...form.register("customerEmail")} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="notes">Notes for the studio</Label>
         <Textarea
           id="notes"
           placeholder="Colors, due date, gift wrap…"
+          maxLength={FORM_LIMITS.notes}
           {...form.register("notes")}
         />
       </div>

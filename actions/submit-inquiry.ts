@@ -1,5 +1,6 @@
 "use server";
 
+import { readCustomerFile } from "@/lib/customer-file";
 import { inquirySchema } from "@/lib/schemas/inquiry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveOrder } from "@/lib/local-db";
@@ -45,13 +46,13 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
     const stamp = Date.now();
 
     // 1. Upload Mockup to Supabase Storage ('uploads' bucket)
-    const mockupBuffer = Buffer.from(await mockup.arrayBuffer());
-    const mockupFileName = `orders/${id}-mockup.jpg`;
-    
+    const mockupFile = await readCustomerFile(mockup);
+    const mockupFileName = `orders/${id}-mockup.${mockupFile.ext}`;
+
     const { error: mockupUploadError } = await supabase.storage
       .from("uploads")
-      .upload(mockupFileName, mockupBuffer, {
-        contentType: "image/jpeg",
+      .upload(mockupFileName, Buffer.from(mockupFile.bytes), {
+        contentType: mockupFile.contentType,
         upsert: true,
       });
 
@@ -68,12 +69,12 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
     // 2. Upload Production Files to Supabase Storage
     const productionPaths: string[] = [];
     for (const file of extraViews) {
-      const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const viewFileName = `orders/${id}-view-${safeName}`;
+      const saved = await readCustomerFile(file);
+      const viewFileName = `orders/${id}-view-${crypto.randomUUID()}.${saved.ext}`;
       const { error: viewUploadError } = await supabase.storage
         .from("uploads")
-        .upload(viewFileName, Buffer.from(await file.arrayBuffer()), {
-          contentType: file.type || "image/jpeg",
+        .upload(viewFileName, Buffer.from(saved.bytes), {
+          contentType: saved.contentType,
           upsert: true,
         });
       if (!viewUploadError) {
@@ -82,13 +83,13 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
       }
     }
     for (const file of production) {
-      const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const prodFileName = `orders/${id}-${stamp}-${safeName}`;
-      
+      const saved = await readCustomerFile(file);
+      const prodFileName = `orders/${id}-${stamp}-${crypto.randomUUID()}.${saved.ext}`;
+
       const { error: prodUploadError } = await supabase.storage
         .from("uploads")
-        .upload(prodFileName, Buffer.from(await file.arrayBuffer()), {
-          contentType: file.type || "application/octet-stream",
+        .upload(prodFileName, Buffer.from(saved.bytes), {
+          contentType: saved.contentType,
           upsert: true,
         });
 
@@ -132,9 +133,10 @@ export async function submitInquiry(formData: FormData): Promise<SubmitInquiryRe
       }),
     };
   } catch (error) {
+    const code = error instanceof Error ? error.message : "";
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Inquiry submission failed",
+      error: code === "file_large" || code === "file_type" ? code : "Inquiry submission failed",
     };
   }
 }

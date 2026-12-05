@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -13,13 +13,24 @@ import {
 } from "@/lib/admin-auth";
 import { inquiryStatusSchema } from "@/lib/schemas/inquiry";
 import { deleteOrder, getOrder, getSite, saveOrder, saveSite } from "@/lib/local-db";
+import { clearLoginFailures, clientIp, loginLocked, recordLoginFailure } from "@/lib/login-limit";
 import { loc, promoDay, type PromoCode, type ShopFormField } from "@/lib/site";
 
 export async function loginAdmin(formData: FormData) {
-  const password = String(formData.get("password") ?? "");
-  if (!verifyAdminPassword(password)) {
-    redirect("/manage-shop/login?error=1");
+  const ip = clientIp(await headers());
+  if (await loginLocked(ip)) {
+    redirect("/manage-shop/login?error=locked");
   }
+  const password = String(formData.get("password") ?? "");
+  if (password.length > 1000) {
+    const locked = await recordLoginFailure(ip);
+    redirect(locked ? "/manage-shop/login?error=locked" : "/manage-shop/login?error=1");
+  }
+  if (!verifyAdminPassword(password)) {
+    const locked = await recordLoginFailure(ip);
+    redirect(locked ? "/manage-shop/login?error=locked" : "/manage-shop/login?error=1");
+  }
+  await clearLoginFailures(ip);
   const jar = await cookies();
   jar.set(adminCookieName(), await createAdminSessionToken(), adminAuthCookieOptions(true));
   jar.set(adminMarkerName(), "1", adminAuthCookieOptions(false));

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getBundles, getCatalogProduct, persistOrderMedia, saveOrder, getSite } from "@/lib/local-db";
 import { cartBreakdown, matchPromo } from "@/lib/commerce";
+import { persistCustomerUpload } from "@/lib/customer-upload";
+import { FORM_LIMITS, textTooLong } from "@/lib/form-limits";
 import { productThumbnail, sellingPrice } from "@/lib/products";
 
 type CheckoutItem = {
@@ -40,6 +42,14 @@ export async function POST(request: Request) {
       if (!Number.isFinite(quantity) || quantity < 1 || quantity > 99) {
         return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
       }
+      if (
+        (item.printText ?? "").length > FORM_LIMITS.print ||
+        (item.dimensions?.length ?? "").length > FORM_LIMITS.dimension ||
+        (item.dimensions?.width ?? "").length > FORM_LIMITS.dimension ||
+        (item.color ?? "").length > 40
+      ) {
+        return NextResponse.json({ error: "too_long" }, { status: 400 });
+      }
       const product = item.slug ? await getCatalogProduct(item.slug) : undefined;
       const bundle = bundles.find((row) => row.slug === item.slug);
       const priceEgp = product && !product.archived ? sellingPrice(product) : bundle ? Math.max(0, Number(bundle.priceEgp) || 0) : 0;
@@ -54,12 +64,27 @@ export async function POST(request: Request) {
       });
     }
     const paymentMethod = body.payment?.method === "online" ? "online" : "cod";
-    const fields = body.fields ?? {};
+    const fields: Record<string, string> = {};
+    for (const [key, value] of Object.entries(body.fields ?? {}).slice(0, 30)) {
+      fields[String(key).slice(0, 40)] = String(value ?? "");
+    }
     const name = String(fields.name || body.name || "").trim();
     const phone = String(fields.phone || body.phone || "").trim();
     const address = String(fields.address || body.address || "").trim();
     if (!name || !phone || items.length === 0) {
       return NextResponse.json({ error: "Missing checkout fields" }, { status: 400 });
+    }
+    if (
+      textTooLong(fields, site.commerce.checkoutFields) ||
+      name.length > FORM_LIMITS.name ||
+      phone.length > FORM_LIMITS.phone ||
+      address.length > FORM_LIMITS.address ||
+      String(body.email ?? "").length > FORM_LIMITS.email ||
+      String(body.notes ?? "").length > FORM_LIMITS.notes ||
+      String(body.promoCode ?? "").length > FORM_LIMITS.promo ||
+      String(body.payment?.transferPhone ?? "").length > FORM_LIMITS.phone
+    ) {
+      return NextResponse.json({ error: "too_long" }, { status: 400 });
     }
     for (const field of (site.commerce.checkoutFields ?? []).filter((item) => item.enabled && item.required)) {
       if (!String(fields[field.key] ?? "").trim()) {
@@ -105,7 +130,7 @@ export async function POST(request: Request) {
       }
       for (const [index, file] of (item.uploads ?? []).entries()) {
         if (!file.url) continue;
-        const url = await persistOrderMedia(file.url, file.name || `${item.slug}-upload-${index}`);
+        const url = await persistCustomerUpload(file.url, file.name || `${item.slug}-upload-${index}`);
         uploadFiles.push({ name: file.name || `Upload ${index + 1}`, url });
       }
       if (!(item.viewMockups ?? []).length && item.image) {
@@ -116,7 +141,7 @@ export async function POST(request: Request) {
 
     let receiptUrl = "";
     if (paymentMethod === "online" && body.payment?.receiptUrl) {
-      receiptUrl = await persistOrderMedia(body.payment.receiptUrl, "receipt.jpg");
+      receiptUrl = await persistCustomerUpload(body.payment.receiptUrl, "receipt.jpg");
     }
 
     const previewPaths = viewFiles.map((item) => item.url).filter(Boolean);
@@ -173,7 +198,11 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ref: order.reference_code });
   } catch (error) {
-    const message = error instanceof Error && error.message === "Upload failed" ? "Upload failed" : "Checkout failed";
+    const code = error instanceof Error ? error.message : "";
+    if (code === "file_large" || code === "file_type" || code === "too_long") {
+      return NextResponse.json({ error: code }, { status: 400 });
+    }
+    const message = code === "Upload failed" ? "Upload failed" : "Checkout failed";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

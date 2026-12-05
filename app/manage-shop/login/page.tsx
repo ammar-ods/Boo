@@ -20,7 +20,9 @@ export default async function AdminLoginPage({
         <p className="text-sm text-muted-foreground">
           Studio password unlocks orders and the product catalog editor.
         </p>
-        {error ? (
+        {error === "locked" ? (
+          <p className="text-sm text-destructive">Too many tries. Wait 15 minutes, then try again.</p>
+        ) : error ? (
           <p className="text-sm text-destructive">That password did not match.</p>
         ) : null}
         <div className="space-y-1.5">

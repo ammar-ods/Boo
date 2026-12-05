@@ -171,7 +171,38 @@ function CopyTab({
           />
         </div>
       </div>
+      {section.type === "howto" ? <HowToCopyFields section={section} patch={patch} /> : null}
       {section.type === "giftsets" ? <GiftSetsCopyFields section={section} patch={patch} /> : null}
+    </div>
+  );
+}
+
+function HowToCopyFields({
+  section,
+  patch,
+}: {
+  section: SiteSection;
+  patch: ReturnType<typeof useEdit>["patchSection"];
+}) {
+  const tiles = section.content.tiles?.length
+    ? section.content.tiles
+    : [0, 1, 2].map(() => ({ label: loc("", ""), title: loc("", ""), body: loc("", "") }));
+
+  function setTile(index: number, next: Partial<(typeof tiles)[number]>) {
+    const current = tiles.map((tile, tileIndex) => (tileIndex === index ? { ...tile, ...next } : tile));
+    patch(section.id, { content: { tiles: current } });
+  }
+
+  return (
+    <div className="rounded-2xl bg-cream/80 p-3">
+      <p className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-oxford/45 uppercase">Steps</p>
+      {tiles.slice(0, 3).map((tile, index) => (
+        <div key={index} className="mb-3 last:mb-0">
+          <BilingualField label={`Step ${index + 1} number`} value={tile.label} onChange={(label) => setTile(index, { label })} />
+          <BilingualField label={`Step ${index + 1} title`} value={tile.title} onChange={(title) => setTile(index, { title })} />
+          <BilingualField label={`Step ${index + 1} text`} value={tile.body} multiline onChange={(body) => setTile(index, { body })} />
+        </div>
+      ))}
     </div>
   );
 }

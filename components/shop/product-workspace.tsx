@@ -32,6 +32,8 @@ import { revealCartAfterPause } from "@/lib/storefront-ui";
 import { useI18n } from "@/lib/i18n";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { PriceTag } from "@/components/catalog/price-tag";
+import { CUSTOMER_FILE_ACCEPT, customerFileProblem } from "@/lib/customer-file";
+import { FORM_LIMITS } from "@/lib/form-limits";
 import { storeOrderAsset } from "@/lib/order-assets";
 
 export function ProductWorkspace({ product }: { product: Product }) {
@@ -104,7 +106,8 @@ export function ProductWorkspace({ product }: { product: Product }) {
       return true;
     } catch (error) {
       hideFlash();
-      toast.error(error instanceof Error ? error.message : t("couldNotSave"));
+      const code = error instanceof Error ? error.message : "";
+      toast.error(code === "file_large" ? t("fileTooBig") : code === "file_type" ? t("fileType") : t("couldNotSave"));
       return false;
     } finally {
       setCartBusy(false);
@@ -199,6 +202,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
                     {t("length")}
                     <input
                       value={dimLength}
+                      maxLength={FORM_LIMITS.dimension}
                       onChange={(event) => setDimLength(event.target.value)}
                       inputMode="decimal"
                       placeholder="L"
@@ -209,6 +213,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
                     {t("width")}
                     <input
                       value={dimWidth}
+                      maxLength={FORM_LIMITS.dimension}
                       onChange={(event) => setDimWidth(event.target.value)}
                       inputMode="decimal"
                       placeholder="W"
@@ -224,6 +229,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 <span className="text-sm font-medium">{t("printName")}</span>
                 <input
                   value={printText}
+                  maxLength={FORM_LIMITS.print}
                   onChange={(event) => setPrintText(event.target.value)}
                   placeholder={t("printNameHint")}
                   className="mt-2 h-11 w-full rounded-full border border-oxford/12 bg-white px-4 text-sm text-oxford"
@@ -239,11 +245,16 @@ export function ProductWorkspace({ product }: { product: Product }) {
                   <span className="min-w-0 truncate">{printFile ? printFile.name : t("uploadPrintChoose")}</span>
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/webp"
+                    accept={CUSTOMER_FILE_ACCEPT}
                     className="sr-only"
                     onChange={(event) => {
                       const file = event.target.files?.[0] ?? null;
                       event.target.value = "";
+                      if (file && customerFileProblem(file)) {
+                        toast.error(t(customerFileProblem(file) === "large" ? "fileTooBig" : "fileType"));
+                        setPrintFile(null);
+                        return;
+                      }
                       setPrintFile(file);
                     }}
                   />

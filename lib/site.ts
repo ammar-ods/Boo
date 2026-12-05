@@ -8,6 +8,7 @@ export type SectionType =
   | "collections"
   | "cta"
   | "faq"
+  | "howto"
   | "marquee"
   | "bundles"
   | "suggestions"
@@ -71,7 +72,7 @@ export type SectionContent = {
   galleryEn?: GalleryItem[];
   productSlugs?: string[];
   collection?: string;
-  tiles?: { title: Localized; body: Localized }[];
+  tiles?: { title: Localized; body: Localized; label?: Localized }[];
   boxBadge?: Localized;
   boxTitle?: Localized;
   boxPrice?: Localized;
@@ -407,6 +408,7 @@ export const SECTION_TYPES: { type: SectionType; label: string; labelAr: string 
   { type: "banner", label: "Banner", labelAr: "بانر" },
   { type: "slideshow", label: "Auto banner", labelAr: "بانر متحرك" },
   { type: "text", label: "Text", labelAr: "نص" },
+  { type: "howto", label: "How to order", labelAr: "طريقة الطلب" },
   { type: "products", label: "Products", labelAr: "منتجات" },
   { type: "collections", label: "Collections", labelAr: "أقسام" },
   { type: "cta", label: "Call to action", labelAr: "دعوة للشراء" },
@@ -711,7 +713,7 @@ export const DEFAULT_COMMERCE_COPY: CommerceCopy = {
   payOnlineFast: loc("الأسرع اعتماداً", "Fastest approval"),
   transferPhone: loc("رقم التحويل", "Transfer phone number"),
   receipt: loc("صورة الإيصال", "Receipt photo"),
-  receiptHint: loc("PNG أو JPG", "PNG or JPG"),
+  receiptHint: loc("JPG أو PNG أو WEBP أو PDF، بحد ٥ ميجا", "JPG, PNG, WEBP, or PDF, up to 5 MB"),
   placeOrder: loc("أكد الطلب", "Place order"),
   promoCode: loc("كود الخصم", "Promo code"),
   apply: loc("تطبيق", "Apply"),
@@ -843,6 +845,22 @@ export function newSection(type: SectionType): SiteSection {
         body: loc("", ""),
       },
     },
+    howto: {
+      id,
+      type,
+      visible: true,
+      style: { background: "#f6f3ea", color: "#0a2540", fontSize: 32, paddingY: 48, align: "center" },
+      content: {
+        eyebrow: DEFAULT_STOREFRONT_COPY.howToEyebrow,
+        title: DEFAULT_STOREFRONT_COPY.howToTitle,
+        body: DEFAULT_STOREFRONT_COPY.howToBody,
+        tiles: [
+          { label: DEFAULT_STOREFRONT_COPY.howTo1n, title: DEFAULT_STOREFRONT_COPY.howTo1title, body: DEFAULT_STOREFRONT_COPY.howTo1body },
+          { label: DEFAULT_STOREFRONT_COPY.howTo2n, title: DEFAULT_STOREFRONT_COPY.howTo2title, body: DEFAULT_STOREFRONT_COPY.howTo2body },
+          { label: DEFAULT_STOREFRONT_COPY.howTo3n, title: DEFAULT_STOREFRONT_COPY.howTo3title, body: DEFAULT_STOREFRONT_COPY.howTo3body },
+        ],
+      },
+    },
     products: {
       id,
       type,
@@ -860,7 +878,11 @@ export function newSection(type: SectionType): SiteSection {
       type,
       visible: true,
       style: { background: "#f6f3ea", color: "#0a2540", fontSize: 40, paddingY: 40, align: "center" },
-      content: { title: loc("", "") },
+      content: {
+        eyebrow: DEFAULT_STOREFRONT_COPY.shopByOccasion,
+        title: DEFAULT_STOREFRONT_COPY.sectionsTitle,
+        body: DEFAULT_STOREFRONT_COPY.sectionsBody,
+      },
     },
     cta: {
       id,
@@ -1151,8 +1173,9 @@ function migrateContent(raw: Record<string, unknown> | undefined): SectionConten
 function parseTiles(value: unknown): { title: Localized; body: Localized }[] | undefined {
   if (!Array.isArray(value) || !value.length) return undefined;
   return value.map((row) => {
-    const item = (row ?? {}) as { title?: unknown; body?: unknown };
-    return { title: asLoc(item.title), body: asLoc(item.body) };
+    const item = (row ?? {}) as { title?: unknown; body?: unknown; label?: unknown };
+    const label = item.label ? asLoc(item.label) : undefined;
+    return { title: asLoc(item.title), body: asLoc(item.body), ...(label ? { label } : {}) };
   });
 }
 
@@ -1274,10 +1297,49 @@ export function migrateSite(raw: unknown): SiteDocument {
     },
     commerce: migrateCommerce(data.commerce),
     sections: Array.isArray(data.sections)
-      ? migrateHomeGiftsets(data.sections.map((section, index) => migrateSection(section, index)))
-      : DEFAULT_SITE.sections,
+      ? migrateHomeLayout(
+          data.sections.map((section, index) => migrateSection(section, index)),
+          migrateStorefrontCopy((data.chrome as SiteChrome | undefined)?.copy),
+        )
+      : migrateHomeLayout(DEFAULT_SITE.sections, DEFAULT_STOREFRONT_COPY),
     pages: migratePages(data.pages),
   };
+}
+
+function hasCopy(value?: Localized) {
+  return Boolean(value && (value.ar.trim() || value.en.trim()));
+}
+
+function sameCopy(a?: Localized, b?: Localized) {
+  return (a?.ar || "") === (b?.ar || "") && (a?.en || "") === (b?.en || "");
+}
+
+function savedOrDefault(current: Localized | undefined, saved: Localized | undefined, fallback: Localized) {
+  if (hasCopy(current) && !sameCopy(current, fallback)) return current;
+  if (hasCopy(saved)) return saved;
+  return hasCopy(current) ? current : fallback;
+}
+
+function migrateHomeLayout(sections: SiteSection[], copy: StorefrontCopy): SiteSection[] {
+  const withIntro = sections.map((section) => {
+    if (section.type !== "collections") return section;
+    return {
+      ...section,
+      content: {
+        ...section.content,
+        eyebrow: savedOrDefault(section.content.eyebrow, copy.shopByOccasion, DEFAULT_STOREFRONT_COPY.shopByOccasion),
+        title: savedOrDefault(section.content.title, copy.sectionsTitle, DEFAULT_STOREFRONT_COPY.sectionsTitle),
+        body: savedOrDefault(section.content.body, copy.sectionsBody, DEFAULT_STOREFRONT_COPY.sectionsBody),
+      },
+    };
+  });
+  const withGiftsets = migrateHomeGiftsets(withIntro);
+  if (withGiftsets.some((section) => section.type === "howto")) return withGiftsets;
+  const steps = { ...newSection("howto"), id: "howto" };
+  const after = withGiftsets.findIndex((section) => section.type === "giftsets");
+  const index = after >= 0 ? after : withGiftsets.findLastIndex((section) => section.type === "products");
+  if (index < 0) return [...withGiftsets, steps];
+  return [...withGiftsets.slice(0, index + 1), steps, ...withGiftsets.slice(index + 1)];
 }
 
 function migrateHomeGiftsets(sections: SiteSection[]): SiteSection[] {
@@ -1435,6 +1497,7 @@ function fillMissingEnglish(section: SiteSection): SiteSection {
         ? section.content.tiles.map((tile, index) => ({
             title: fillLoc(tile.title, fallback.content.tiles?.[index]?.title) ?? tile.title,
             body: fillLoc(tile.body, fallback.content.tiles?.[index]?.body) ?? tile.body,
+            label: fillLoc(tile.label, fallback.content.tiles?.[index]?.label) ?? tile.label,
           }))
         : fallback.content.tiles,
       boxBadge: fillLoc(section.content.boxBadge, fallback.content.boxBadge),

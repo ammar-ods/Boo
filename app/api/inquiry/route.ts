@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
+import { readCustomerFile } from "@/lib/customer-file";
 import { saveOrder } from "@/lib/local-db";
 import { inquirySchema } from "@/lib/schemas/inquiry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+
+function fileError(error: unknown) {
+  const code = error instanceof Error ? error.message : "";
+  if (code === "file_large" || code === "file_type") {
+    return NextResponse.json({ ok: false, error: code }, { status: 400 });
+  }
+  return null;
+}
 
 export const runtime = "nodejs";
 
@@ -46,11 +55,12 @@ export async function POST(request: Request) {
     const id = crypto.randomUUID();
     const stamp = Date.now();
 
-    const mockupFileName = `orders/${id}-mockup.jpg`;
+    const mockupFile = await readCustomerFile(mockup);
+    const mockupFileName = `orders/${id}-mockup.${mockupFile.ext}`;
     const { error: mockupUploadError } = await supabase.storage
       .from("uploads")
-      .upload(mockupFileName, Buffer.from(await mockup.arrayBuffer()), {
-        contentType: "image/jpeg",
+      .upload(mockupFileName, Buffer.from(mockupFile.bytes), {
+        contentType: mockupFile.contentType,
         upsert: true,
       });
     if (mockupUploadError) {
@@ -65,12 +75,12 @@ export async function POST(request: Request) {
 
     const productionPaths: string[] = [];
     for (const file of extraViews) {
-      const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const viewFileName = `orders/${id}-view-${safeName}`;
+      const saved = await readCustomerFile(file);
+      const viewFileName = `orders/${id}-view-${crypto.randomUUID()}.${saved.ext}`;
       const { error } = await supabase.storage
         .from("uploads")
-        .upload(viewFileName, Buffer.from(await file.arrayBuffer()), {
-          contentType: file.type || "image/jpeg",
+        .upload(viewFileName, Buffer.from(saved.bytes), {
+          contentType: saved.contentType,
           upsert: true,
         });
       if (!error) {
@@ -78,12 +88,12 @@ export async function POST(request: Request) {
       }
     }
     for (const file of production) {
-      const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-      const prodFileName = `orders/${id}-${stamp}-${safeName}`;
+      const saved = await readCustomerFile(file);
+      const prodFileName = `orders/${id}-${stamp}-${crypto.randomUUID()}.${saved.ext}`;
       const { error } = await supabase.storage
         .from("uploads")
-        .upload(prodFileName, Buffer.from(await file.arrayBuffer()), {
-          contentType: file.type || "application/octet-stream",
+        .upload(prodFileName, Buffer.from(saved.bytes), {
+          contentType: saved.contentType,
           upsert: true,
         });
       if (!error) {
@@ -134,6 +144,8 @@ export async function POST(request: Request) {
       }),
     });
   } catch (error) {
+    const rejected = fileError(error);
+    if (rejected) return rejected;
     return NextResponse.json(
       {
         ok: false,

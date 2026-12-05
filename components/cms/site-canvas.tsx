@@ -6,14 +6,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { GiftSetsBanner } from "@/components/home/gift-sets-banner";
-import { HowToOrder } from "@/components/home/how-to-order";
 import { ShopSectionsGrid } from "@/components/home/shop-sections-grid";
 import { AutoScroller } from "@/components/cms/auto-scroller";
 import { BannerSlideshow } from "@/components/cms/banner-slideshow";
 import { ResponsiveImg } from "@/components/cms/responsive-img";
 import { BundlesGrid } from "@/components/shop/bundles-grid";
 import type { Bundle } from "@/lib/bundles";
-import { EditableCopy, EditableLoc } from "@/components/cms/editable-copy";
+import { HowToOrder } from "@/components/home/how-to-order";
 import { PageProducts } from "@/components/cms/page-products";
 import { CartSuggestions } from "@/components/shop/cart-suggestions";
 import { useEdit } from "@/lib/edit-context";
@@ -52,7 +51,6 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
   const isHome = !pageKey || pageKey === "home";
   const hasProducts = visible.some((section) => section.type === "products");
   const hasCollections = visible.some((section) => section.type === "collections");
-  const hasGiftsets = visible.some((section) => section.type === "giftsets");
 
   useEffect(() => {
     if (!insertFor) return;
@@ -181,16 +179,9 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
             priority={section.id === firstBannerId}
           />
         </div>
-        {isHome && section.type === "giftsets" ? <HowToOrder /> : null}
-        {isHome && section.type === "products" && !hasGiftsets ? <HowToOrder /> : null}
         </Fragment>
       ))}
-      {isHome && !hasProducts ? (
-        <>
-          {!hasCollections ? <ShopSectionsGrid /> : null}
-          {!hasGiftsets ? <HowToOrder /> : null}
-        </>
-      ) : null}
+      {isHome && !hasProducts && !hasCollections ? <ShopSectionsGrid /> : null}
         {visible.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-20 text-center">
             {editing ? (
@@ -387,7 +378,7 @@ function SectionView({
   index?: number;
   priority?: boolean;
 }) {
-  const { pageKey, site, editing, patchSection } = useEdit();
+  const { pageKey, site } = useEdit();
   const fontSize = section.style.fontSize ?? 36;
   const image = pick(section.content.image, locale);
   const imageMobile = pick(section.content.imageMobile, locale);
@@ -408,19 +399,17 @@ function SectionView({
     section.style.showSecondaryCta !== false && Boolean(pick(section.content.secondaryCtaLabel, locale));
 
   function text(key: "eyebrow" | "title" | "body", className: string, as: "h1" | "h2" | "p" = "p") {
-    const locValue = section.content[key];
-    const value = pick(locValue, locale);
-    if (!value && !editing) return null;
+    const Tag = as;
+    const value = pick(section.content[key], locale);
+    if (!value) return null;
     const min = Math.min(22, Math.round(fontSize * 0.42));
     return (
-      <EditableLoc
-        as={as}
+      <Tag
         className={className}
         style={as === "h1" || as === "h2" ? { fontSize: `clamp(${min}px, 6.2vw, ${fontSize}px)` } : undefined}
-        value={locValue}
-        fallback=""
-        onChange={(next) => patchSection(section.id, { content: { [key]: next } })}
-      />
+      >
+        {value}
+      </Tag>
     );
   }
 
@@ -618,33 +607,35 @@ function SectionView({
     );
   }
 
+  if (section.type === "howto") {
+    return (
+      <SectionShell section={section} index={index}>
+        <HowToOrder section={section} />
+      </SectionShell>
+    );
+  }
+
   if (section.type === "collections") {
-    const hasTitle = Boolean(pick(section.content.title, locale));
+    const eyebrow = pick(section.content.eyebrow, locale);
+    const title = pick(section.content.title, locale);
+    const body = pick(section.content.body, locale);
     return (
       <SectionShell section={section} index={index}>
         <div className="cms-copy">
-          {hasTitle ? (
-            <div className={centered ? "text-center" : "text-start"}>{text("title", "font-heading", "h2")}</div>
-          ) : (
+          {eyebrow || title || body ? (
             <div className="mb-8 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0 flex-1">
-                <EditableCopy
-                  k="shopByOccasion"
-                  as="span"
-                  className="mb-1 block text-[11px] font-bold tracking-[0.16em] text-[#C59B27] uppercase"
-                />
-                <EditableCopy
-                  k="sectionsTitle"
-                  as="h2"
-                  className="block min-w-0 text-balance font-heading text-2xl font-bold leading-tight text-oxford sm:text-[32px]"
-                />
+                {eyebrow ? (
+                  <span className="mb-1 block text-[11px] font-bold tracking-[0.16em] text-[#C59B27] uppercase">{eyebrow}</span>
+                ) : null}
+                {title ? (
+                  <h2 className="block min-w-0 text-balance font-heading text-2xl font-bold leading-tight text-oxford sm:text-[32px]">{title}</h2>
+                ) : null}
               </div>
-              <EditableCopy k="sectionsBody" as="p" className="min-w-0 max-w-md text-sm text-pretty text-muted-foreground sm:max-w-xs lg:max-w-md" />
+              {body ? <p className="min-w-0 max-w-md text-sm text-pretty text-muted-foreground sm:max-w-xs lg:max-w-md">{body}</p> : null}
             </div>
-          )}
-          <div className={hasTitle ? "mt-6" : ""}>
-            <ShopSectionsGrid embedded />
-          </div>
+          ) : null}
+          <ShopSectionsGrid embedded />
         </div>
       </SectionShell>
     );

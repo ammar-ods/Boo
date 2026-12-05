@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FORM_LIMITS, textTooLong } from "@/lib/form-limits";
 import { saveOrder, getSite } from "@/lib/local-db";
 
 export async function POST(request: Request) {
@@ -10,7 +11,10 @@ export async function POST(request: Request) {
     fields?: Record<string, string>;
   };
   const site = await getSite();
-  const fields = body.fields ?? {};
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(body.fields ?? {}).slice(0, 30)) {
+    fields[String(key).slice(0, 40)] = String(value ?? "");
+  }
   const required = (site.commerce.contactFields ?? []).filter((field) => field.enabled && field.required);
   for (const field of required) {
     if (!String(fields[field.key] ?? "").trim()) {
@@ -21,6 +25,15 @@ export async function POST(request: Request) {
   const phone = (fields.phone || body.phone || "").trim();
   if (!name || !phone) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  }
+  if (
+    textTooLong(fields, site.commerce.contactFields) ||
+    name.length > FORM_LIMITS.name ||
+    phone.length > FORM_LIMITS.phone ||
+    String(body.email ?? "").length > FORM_LIMITS.email ||
+    String(body.notes ?? "").length > FORM_LIMITS.notes
+  ) {
+    return NextResponse.json({ error: "too_long" }, { status: 400 });
   }
   const now = new Date().toISOString();
   const order = await saveOrder({
