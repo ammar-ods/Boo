@@ -84,12 +84,13 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     });
   }
 
+  const cardSize = "w-[calc(50%-0.5rem)] sm:w-52";
   const grid = (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+    <div className="flex flex-wrap justify-center gap-4">
       {sections.map((section, index) => {
         const Icon = iconFor(section.id, index);
         const gold = index % 2 === 0;
-        const cardClass = `group relative flex flex-col items-center rounded-[16px] bg-white p-5 text-center shadow-sm transition-all hover:shadow-md ${
+        const cardClass = `group relative flex ${cardSize} flex-col items-center rounded-[16px] bg-white p-5 text-center shadow-sm transition-all hover:shadow-md ${
           section.visible === false ? "opacity-50" : ""
         }`;
         const body = (
@@ -159,7 +160,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
         );
       })}
       {editing ? (
-        <div className="flex flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center">
+        <div className={`flex ${cardSize} flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center`}>
           <Plus className="mb-2 size-6 text-oxford/40" />
           <input
             className="mb-1.5 h-8 w-full rounded-lg border border-oxford/10 bg-white px-2 text-center text-sm"
@@ -186,5 +187,6 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     </div>
   );
 
-  return grid;
+  if (embedded) return grid;
+  return <div className="cms-copy">{grid}</div>;
 }
