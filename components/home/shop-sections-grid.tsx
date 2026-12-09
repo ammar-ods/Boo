@@ -17,9 +17,11 @@ import {
   Trees,
   type LucideIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import { cmsPagePath, pick, type CatalogSection, type CmsPage } from "@/lib/site";
+import { isCustomSectionIcon, SECTION_ICONS, SectionGlyph } from "@/components/home/section-icons";
 
 const ICONS: LucideIcon[] = [MoonStar, Heart, Baby, Frame, Gift, Shirt, CupSoda, Trees, Package, Sparkles];
 
@@ -46,6 +48,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
   const { site, editing, setChrome } = useEdit();
   const { locale } = useI18n();
   const [pageSlug, setPageSlug] = useState("");
+  const [iconForId, setIconForId] = useState<string | null>(null);
   const all = site.chrome.catalogSections ?? [];
   const pages = site.pages ?? [];
   const sections = editing ? all : all.filter((section) => section.visible !== false);
@@ -68,6 +71,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
       href: cmsPagePath(page.slug),
       image: "",
       label: page.title,
+      icon: "sparkles",
       visible: true,
     };
     setChrome({ catalogSections: [...all, section] });
@@ -76,6 +80,19 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
 
   function removeSection(id: string) {
     setChrome({ catalogSections: all.filter((section) => section.id !== id) });
+  }
+
+  async function uploadIcon(id: string, file: File) {
+    const data = new FormData();
+    data.set("file", file);
+    const response = await fetch("/api/site/upload", { method: "POST", body: data });
+    const payload = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+    if (!response.ok || !payload.url) {
+      toast.error(payload.error || "Upload failed");
+      return;
+    }
+    patch(id, { icon: payload.url });
+    setIconForId(null);
   }
 
   const cardSize = "w-[calc(50%-0.5rem)] sm:w-52";
@@ -91,14 +108,73 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
         }`;
         const body = (
           <>
-            <div
-              className={`mb-3 grid size-16 place-items-center rounded-full transition-colors ${
-                gold
-                  ? "bg-[#FBF5E6] text-[#C59B27] group-hover:bg-[#C59B27] group-hover:text-white dark:bg-[#C59B27]/15"
-                  : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
-              }`}
-            >
-              <Icon className="size-7" strokeWidth={1.75} />
+            <div className="mb-3 flex flex-col items-center" onClick={(event) => event.stopPropagation()}>
+              {editing ? (
+                <button
+                  type="button"
+                  className={`grid size-16 place-items-center rounded-full transition-colors ${
+                    gold ? "bg-[#FBF5E6] text-[#C59B27]" : "bg-cream text-foreground"
+                  }`}
+                  aria-label={locale === "ar" ? "اختر أيقونة" : "Choose icon"}
+                  onClick={() => setIconForId((current) => (current === section.id ? null : section.id))}
+                >
+                  <SectionGlyph icon={section.icon} fallback={Icon} />
+                </button>
+              ) : (
+                <div
+                  className={`grid size-16 place-items-center rounded-full transition-colors ${
+                    gold
+                      ? "bg-[#FBF5E6] text-[#C59B27] group-hover:bg-[#C59B27] group-hover:text-white dark:bg-[#C59B27]/15"
+                      : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
+                  }`}
+                >
+                  <SectionGlyph icon={section.icon} fallback={Icon} />
+                </div>
+              )}
+              {editing && iconForId === section.id ? (
+                <div className="mt-2 w-full rounded-xl bg-white p-2 shadow-sm ring-1 ring-oxford/10">
+                  <div className="grid grid-cols-5 gap-1">
+                    {SECTION_ICONS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`grid size-8 place-items-center rounded-lg text-oxford hover:bg-cream ${
+                          section.icon === item.id ? "bg-cream ring-1 ring-oxford/20" : ""
+                        }`}
+                        aria-label={item.id}
+                        onClick={() => {
+                          patch(section.id, { icon: item.id });
+                          setIconForId(null);
+                        }}
+                      >
+                        <item.Icon className="size-4" strokeWidth={1.75} />
+                      </button>
+                    ))}
+                  </div>
+                  <label className="mt-2 flex h-8 cursor-pointer items-center justify-center rounded-lg border border-dashed border-oxford/20 text-[11px] text-oxford/70">
+                    {locale === "ar" ? "أيقونة جديدة" : "Add icon"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (file) void uploadIcon(section.id, file);
+                      }}
+                    />
+                  </label>
+                  {isCustomSectionIcon(section.icon) ? (
+                    <button
+                      type="button"
+                      className="mt-1 w-full text-[11px] text-oxford/50"
+                      onClick={() => patch(section.id, { icon: "" })}
+                    >
+                      {locale === "ar" ? "إزالة الصورة" : "Remove image"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             <span className="font-heading text-[18px] font-bold leading-7 text-oxford transition-colors group-hover:text-[#C59B27]">
               {pick(title, locale)}

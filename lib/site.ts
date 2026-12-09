@@ -102,6 +102,8 @@ export type CatalogSection = {
   image: string;
   label: Localized;
   visible?: boolean;
+  /** Lucide icon name, or an uploaded image URL. */
+  icon?: string;
 };
 
 export type FooterIcon = {
@@ -1211,6 +1213,7 @@ export function migrateSite(raw: unknown): SiteDocument {
             image: String(section.image || ""),
             label: asLoc(section.label),
             visible: (section as CatalogSection).visible !== false,
+            icon: typeof (section as CatalogSection).icon === "string" ? (section as CatalogSection).icon : "",
           }))
         : DEFAULT_CHROME.catalogSections,
       logo: typeof chrome.logo === "string" && chrome.logo.trim() ? chrome.logo.trim() : DEFAULT_CHROME.logo,
