@@ -17,10 +17,9 @@ import {
   Trees,
   type LucideIcon,
 } from "lucide-react";
-import { removeNavCategory, upsertNavCategory } from "@/lib/categories";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
-import { loc, pageSlugify, pick, type CatalogSection } from "@/lib/site";
+import { cmsPagePath, pick, type CatalogSection, type CmsPage } from "@/lib/site";
 
 const ICONS: LucideIcon[] = [MoonStar, Heart, Baby, Frame, Gift, Shirt, CupSoda, Trees, Package, Sparkles];
 
@@ -37,57 +36,54 @@ function iconFor(id: string, index: number): LucideIcon {
   return ICONS[index % ICONS.length];
 }
 
+function pageForCard(section: CatalogSection, pages: CmsPage[]) {
+  return pages.find(
+    (page) => page.slug === section.id || section.href === cmsPagePath(page.slug),
+  );
+}
+
 export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
   const { site, editing, setChrome } = useEdit();
   const { locale } = useI18n();
-  const [draftEn, setDraftEn] = useState("");
-  const [draftAr, setDraftAr] = useState("");
+  const [pageSlug, setPageSlug] = useState("");
   const all = site.chrome.catalogSections ?? [];
+  const pages = site.pages ?? [];
   const sections = editing ? all : all.filter((section) => section.visible !== false);
+  const available = pages.filter((page) => !all.some((section) => pageForCard(section, [page])));
   if (!sections.length && !editing) return null;
 
   function patch(id: string, next: Partial<CatalogSection>) {
-    const catalogSections = all.map((section) =>
-      section.id === id ? { ...section, ...next, label: next.label ?? section.label } : section,
-    );
-    const updated = catalogSections.find((section) => section.id === id);
     setChrome({
-      catalogSections,
-      navLinks: updated ? upsertNavCategory(site.chrome.navLinks, updated) : site.chrome.navLinks,
+      catalogSections: all.map((section) =>
+        section.id === id ? { ...section, ...next, label: next.label ?? section.label } : section,
+      ),
     });
   }
 
-  function addSection() {
-    const en = draftEn.trim() || "New section";
-    const ar = draftAr.trim() || en;
-    let id = pageSlugify(en) || `section-${Math.random().toString(36).slice(2, 7)}`;
-    if (all.some((section) => section.id === id)) id = `${id}-${Math.random().toString(36).slice(2, 4)}`;
+  function addPageCard() {
+    const page = pages.find((item) => item.slug === pageSlug);
+    if (!page || all.some((section) => pageForCard(section, [page]))) return;
     const section: CatalogSection = {
-      id,
-      href: `/p/${id}`,
+      id: page.slug,
+      href: cmsPagePath(page.slug),
       image: "",
-      label: loc(ar, en),
+      label: page.title,
       visible: true,
     };
-    setChrome({
-      catalogSections: [...all, section],
-      navLinks: upsertNavCategory(site.chrome.navLinks, section),
-    });
-    setDraftEn("");
-    setDraftAr("");
+    setChrome({ catalogSections: [...all, section] });
+    setPageSlug("");
   }
 
   function removeSection(id: string) {
-    setChrome({
-      catalogSections: all.filter((section) => section.id !== id),
-      navLinks: removeNavCategory(site.chrome.navLinks, id),
-    });
+    setChrome({ catalogSections: all.filter((section) => section.id !== id) });
   }
 
   const cardSize = "w-[calc(50%-0.5rem)] sm:w-52";
   const grid = (
     <div className="flex flex-wrap justify-center gap-4">
       {sections.map((section, index) => {
+        const page = pageForCard(section, pages);
+        const title = page?.title ?? section.label;
         const Icon = iconFor(section.id, index);
         const gold = index % 2 === 0;
         const cardClass = `group relative flex ${cardSize} flex-col items-center rounded-[16px] bg-white p-5 text-center shadow-sm transition-all hover:shadow-md ${
@@ -104,46 +100,30 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
             >
               <Icon className="size-7" strokeWidth={1.75} />
             </div>
+            <span className="font-heading text-[18px] font-bold leading-7 text-oxford transition-colors group-hover:text-[#C59B27]">
+              {pick(title, locale)}
+            </span>
             {editing ? (
-              <div className="w-full space-y-1.5" onClick={(event) => event.stopPropagation()}>
-                <input
-                  className="h-8 w-full rounded-lg border border-oxford/10 bg-[#f7f6f3] px-2 text-center text-sm font-bold text-oxford"
-                  value={section.label.en}
-                  placeholder="English"
-                  onChange={(event) => patch(section.id, { label: { ...section.label, en: event.target.value } })}
-                />
-                <input
-                  dir="rtl"
-                  className="h-8 w-full rounded-lg border border-oxford/10 bg-[#f7f6f3] px-2 text-center text-sm font-bold text-oxford"
-                  value={section.label.ar}
-                  placeholder="عربي"
-                  onChange={(event) => patch(section.id, { label: { ...section.label, ar: event.target.value } })}
-                />
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-1 text-[11px] text-oxford/55">
-                    <input
-                      type="checkbox"
-                      className="accent-oxford"
-                      checked={section.visible !== false}
-                      onChange={(event) => patch(section.id, { visible: event.target.checked })}
-                    />
-                    show
-                  </label>
-                  <button
-                    type="button"
-                    className="grid size-7 place-items-center rounded-full text-red-700 hover:bg-red-50"
-                    aria-label="Remove section"
-                    onClick={() => removeSection(section.id)}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
+              <div className="mt-2 flex items-center justify-between gap-2" onClick={(event) => event.stopPropagation()}>
+                <label className="flex items-center gap-1 text-[11px] text-oxford/55">
+                  <input
+                    type="checkbox"
+                    className="accent-oxford"
+                    checked={section.visible !== false}
+                    onChange={(event) => patch(section.id, { visible: event.target.checked })}
+                  />
+                  show
+                </label>
+                <button
+                  type="button"
+                  className="grid size-7 place-items-center rounded-full text-red-700 hover:bg-red-50"
+                  aria-label="Remove section"
+                  onClick={() => removeSection(section.id)}
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
               </div>
-            ) : (
-              <span className="font-heading text-[18px] font-bold leading-7 text-oxford transition-colors group-hover:text-[#C59B27]">
-                {pick(section.label, locale)}
-              </span>
-            )}
+            ) : null}
           </>
         );
         if (editing) {
@@ -154,34 +134,44 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
           );
         }
         return (
-          <Link key={section.id} href={section.href} className={cardClass}>
+          <Link key={section.id} href={page ? cmsPagePath(page.slug) : section.href} className={cardClass}>
             {body}
           </Link>
         );
       })}
       {editing ? (
-        <div className={`flex ${cardSize} flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center`}>
+        <div
+          className={`flex ${cardSize} flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center`}
+          onClick={(event) => event.stopPropagation()}
+        >
           <Plus className="mb-2 size-6 text-oxford/40" />
-          <input
-            className="mb-1.5 h-8 w-full rounded-lg border border-oxford/10 bg-white px-2 text-center text-sm"
-            value={draftEn}
-            placeholder="English"
-            onChange={(event) => setDraftEn(event.target.value)}
-          />
-          <input
-            dir="rtl"
-            className="mb-2 h-8 w-full rounded-lg border border-oxford/10 bg-white px-2 text-center text-sm"
-            value={draftAr}
-            placeholder="عربي"
-            onChange={(event) => setDraftAr(event.target.value)}
-          />
+          <select
+            value={pageSlug}
+            onChange={(event) => setPageSlug(event.target.value)}
+            className="mb-2 h-8 w-full rounded-lg border border-oxford/10 bg-white px-2 text-center text-sm text-oxford"
+          >
+            <option value="">{locale === "ar" ? "اختر صفحة" : "Choose a page"}</option>
+            {available.map((page) => (
+              <option key={page.id} value={page.slug}>
+                {pick(page.title, locale) || page.slug}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
-            className="btn-press btn-press-sm h-8 rounded-full px-3 text-xs"
-            onClick={addSection}
+            className="btn-press btn-press-sm h-8 rounded-full px-3 text-xs disabled:opacity-40"
+            disabled={!pageSlug}
+            onClick={addPageCard}
           >
-            {locale === "ar" ? "إضافة قسم" : "Add section"}
+            {locale === "ar" ? "إضافة" : "Add"}
           </button>
+          {available.length === 0 ? (
+            <p className="mt-2 text-[11px] leading-snug text-oxford/50">
+              {locale === "ar"
+                ? "كل الصفحات ظاهرة. أنشئ صفحة من إعدادات الموقع."
+                : "Every page is already shown. Create pages in Website settings."}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
