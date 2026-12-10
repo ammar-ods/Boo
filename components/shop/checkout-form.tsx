@@ -53,14 +53,19 @@ export function CheckoutForm({
   const [promoInput, setPromoInput] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [express, setExpress] = useState(false);
+  const [giftIds, setGiftIds] = useState<string[]>([]);
   const subtotal = cartTotal(items);
   const payPhone = site.chrome.payPhone || "01000000000";
   const promo = useMemo(
     () => matchPromo(appliedCode, site.promo.codes ?? []),
     [appliedCode, site.promo.codes],
   );
-  const breakdown = cartBreakdown(subtotal, site.commerce, promo, { express });
   const expressOffered = site.commerce.expressEnabled !== false && (site.commerce.expressPrice ?? 0) >= 0;
+  const giftOffered = site.commerce.giftEnabled !== false && (site.commerce.giftPrice ?? 0) >= 0;
+  const giftCount = giftOffered
+    ? items.reduce((sum, item) => sum + (giftIds.includes(item.id) ? item.quantity : 0), 0)
+    : 0;
+  const breakdown = cartBreakdown(subtotal, site.commerce, promo, { express, giftCount });
   const checkoutFields = site.commerce.checkoutFields?.length
     ? site.commerce.checkoutFields
     : [];
@@ -150,6 +155,7 @@ export function CheckoutForm({
           custom: item.custom,
           printText: item.printText,
           dimensions: item.dimensions,
+          gift: giftOffered && giftIds.includes(item.id),
         })),
       }),
     });
@@ -266,6 +272,18 @@ export function CheckoutForm({
           <dd>{formatPrice(breakdown.expressCharged)}</dd>
         </div>
       ) : null}
+      {breakdown.giftCharged > 0 ? (
+        <div className="flex justify-between">
+          <dt>
+            <EditableLoc
+              value={site.commerce.giftLabel}
+              fallback={t("giftOrder")}
+              onChange={(giftLabel) => setCommerce({ giftLabel })}
+            />
+          </dt>
+          <dd>{formatPrice(breakdown.giftCharged)}</dd>
+        </div>
+      ) : null}
       <div className="flex justify-between">
         <dt>
           <EditableLoc
@@ -298,7 +316,24 @@ export function CheckoutForm({
     <aside className="rounded-[16px] bg-[#f5f3ef] p-4 sm:p-5">
       <EditableCopy k="yourOrder" as="p" className="text-xs font-semibold tracking-[0.14em] text-oxford/45 uppercase" />
       <div className="mt-3 max-h-[min(22rem,50vh)] overflow-y-auto lg:max-h-[calc(100dvh-26rem)]">
-        <CartLines items={items} compact />
+        <CartLines
+          items={items}
+          compact
+          gift={
+            giftOffered
+              ? {
+                  priceLabel: formatPrice(site.commerce.giftPrice ?? 0),
+                  label: pick(site.commerce.giftLabel, locale) || t("giftOrder"),
+                  hint: pick(site.commerce.giftHint, locale) || t("giftHint"),
+                  selected: (id) => giftIds.includes(id),
+                  onToggle: (id) =>
+                    setGiftIds((current) =>
+                      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+                    ),
+                }
+              : undefined
+          }
+        />
       </div>
       {expressOffered ? (
         <label className="mt-4 flex cursor-pointer items-start justify-between gap-3 rounded-[12px] bg-white px-4 py-3 text-sm ring-1 ring-oxford/10">

@@ -144,6 +144,16 @@ export async function saveShopSettings(formData: FormData) {
         ar: String(formData.get("expressLabelAr") ?? site.commerce.expressLabel?.ar ?? "طلب سريع"),
         en: String(formData.get("expressLabelEn") ?? site.commerce.expressLabel?.en ?? "Express order"),
       },
+      giftEnabled: formData.get("giftEnabled") === "on",
+      giftPrice: Math.max(0, Number(formData.get("giftPrice") || 0)),
+      giftLabel: {
+        ar: String(formData.get("giftLabelAr") ?? site.commerce.giftLabel?.ar ?? "خليها هدية").slice(0, 80),
+        en: String(formData.get("giftLabelEn") ?? site.commerce.giftLabel?.en ?? "Make it a Gift").slice(0, 80),
+      },
+      giftHint: {
+        ar: String(formData.get("giftHintAr") ?? site.commerce.giftHint?.ar ?? "").slice(0, 300),
+        en: String(formData.get("giftHintEn") ?? site.commerce.giftHint?.en ?? "").slice(0, 300),
+      },
     },
   });
   revalidatePath("/");

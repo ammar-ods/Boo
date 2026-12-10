@@ -25,11 +25,13 @@ export default async function AdminInvoicePage({
   let logo = "/brand/boo-mark.png";
   let shippingLabel = "Shipping";
   let expressLabel = "Express order";
+  let giftLabel = "Make it a Gift";
   try {
     const site = await getSite();
     logo = site.chrome.logo || logo;
     shippingLabel = pick(site.commerce.shippingLabel, "en") || shippingLabel;
     expressLabel = pick(site.commerce.expressLabel, "en") || expressLabel;
+    giftLabel = pick(site.commerce.giftLabel, "en") || giftLabel;
   } catch {
     /* keep defaults if site settings fail */
   }
@@ -45,7 +47,8 @@ export default async function AdminInvoicePage({
   const discount = commerce?.discount ?? 0;
   const shipping = commerce?.shippingCharged ?? 0;
   const express = commerce?.expressCharged ?? 0;
-  const total = commerce?.total ?? inquiry.quoted_price ?? subtotal + shipping + express - discount;
+  const gift = commerce?.giftCharged ?? 0;
+  const total = commerce?.total ?? inquiry.quoted_price ?? subtotal + shipping + express + gift - discount;
 
   return (
     <div className="invoice-sheet mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
@@ -91,6 +94,9 @@ export default async function AdminInvoicePage({
                   : "—"}
             </p>
             {payload.express || express > 0 ? <p className="text-sm">{expressLabel}</p> : null}
+            {payload.gift || gift > 0 ? (
+              <p className="text-sm">{giftLabel} on marked items. Do not place this invoice inside those boxes.</p>
+            ) : null}
           </div>
         </section>
 
@@ -113,6 +119,7 @@ export default async function AdminInvoicePage({
                     item.dimensions?.length || item.dimensions?.width
                       ? `${item.dimensions?.length || "?"}×${item.dimensions?.width || "?"}`
                       : "",
+                    item.gift ? "Gift wrap" : "",
                   ]
                     .filter(Boolean)
                     .join(" · ") || "—"}
@@ -143,6 +150,12 @@ export default async function AdminInvoicePage({
             <div className="flex justify-between">
               <dt>{expressLabel}</dt>
               <dd>{express} EGP</dd>
+            </div>
+          ) : null}
+          {gift > 0 ? (
+            <div className="flex justify-between">
+              <dt>{giftLabel}</dt>
+              <dd>{gift} EGP</dd>
             </div>
           ) : null}
           <div className="flex justify-between border-t border-oxford/15 pt-2 font-heading text-lg">

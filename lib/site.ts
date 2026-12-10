@@ -305,6 +305,10 @@ export type Commerce = {
   expressEnabled?: boolean;
   expressPrice?: number;
   expressLabel: Localized;
+  giftEnabled?: boolean;
+  giftPrice?: number;
+  giftLabel: Localized;
+  giftHint: Localized;
   copy: CommerceCopy;
 };
 
@@ -756,6 +760,13 @@ export const DEFAULT_COMMERCE: Commerce = {
   expressEnabled: true,
   expressPrice: 120,
   expressLabel: loc("طلب سريع", "Express order"),
+  giftEnabled: true,
+  giftPrice: 25,
+  giftLabel: loc("خليها هدية", "Make it a Gift"),
+  giftHint: loc(
+    "هتتغلف، وفيها كارت رسالة، ومن غير فاتورة جوه العلبة.",
+    "Wrapped, with a message card, and no invoice inside the box.",
+  ),
   copy: DEFAULT_COMMERCE_COPY,
 };
 
@@ -1439,6 +1450,14 @@ function migrateCommerce(raw: Partial<Commerce> | undefined): Commerce {
     expressLabel:
       fillLoc(asLoc(src.expressLabel, DEFAULT_COMMERCE.expressLabel.ar), DEFAULT_COMMERCE.expressLabel) ??
       DEFAULT_COMMERCE.expressLabel,
+    giftEnabled: src.giftEnabled !== false,
+    giftPrice: Math.max(0, Number(src.giftPrice ?? DEFAULT_COMMERCE.giftPrice) || 0),
+    giftLabel:
+      fillLoc(asLoc(src.giftLabel, DEFAULT_COMMERCE.giftLabel.ar), DEFAULT_COMMERCE.giftLabel) ??
+      DEFAULT_COMMERCE.giftLabel,
+    giftHint:
+      fillLoc(asLoc(src.giftHint, DEFAULT_COMMERCE.giftHint.ar), DEFAULT_COMMERCE.giftHint) ??
+      DEFAULT_COMMERCE.giftHint,
     copy: migrateCommerceCopy(src.copy),
   };
 }

@@ -17,6 +17,7 @@ type CheckoutItem = {
   dimensions?: { length?: string; width?: string };
   viewMockups?: { id?: string; label?: string; url: string }[];
   uploads?: { name?: string; url: string }[];
+  gift?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
         quantity,
         priceEgp,
         name: product?.name || bundle?.name || item.name || item.slug,
+        gift: Boolean(item.gift) && site.commerce.giftEnabled !== false,
       });
     }
     const paymentMethod = body.payment?.method === "online" ? "online" : "cod";
@@ -105,12 +107,17 @@ export async function POST(request: Request) {
             ? ` ${item.dimensions.length || "?"}×${item.dimensions.width || "?"}`
             : "";
         const print = item.printText?.trim() ? ` “${item.printText.trim()}”` : "";
-        return `${item.quantity}× ${item.name} (${item.color}${size})${print}`;
+        const wrap = item.gift ? " · gift" : "";
+        return `${item.quantity}× ${item.name} (${item.color}${size})${print}${wrap}`;
       })
       .join(", ");
     const subtotal = items.reduce((sum, item) => sum + item.priceEgp * item.quantity, 0);
     const promo = matchPromo(body.promoCode, site.promo.codes ?? []);
-    const breakdown = cartBreakdown(subtotal, site.commerce, promo, { express: Boolean(body.express) });
+    const giftCount = items.reduce((sum, item) => sum + (item.gift ? item.quantity : 0), 0);
+    const breakdown = cartBreakdown(subtotal, site.commerce, promo, {
+      express: Boolean(body.express),
+      giftCount,
+    });
     const total = breakdown.total;
     const now = new Date().toISOString();
     const first = items[0];
@@ -168,6 +175,12 @@ export async function POST(request: Request) {
         breakdown.discount ? `Promo ${breakdown.promoCode} −${breakdown.discount} EGP` : "",
         breakdown.shippingFree ? "Shipping: free" : `Shipping ${breakdown.shippingCharged} EGP`,
         breakdown.expressCharged ? `Express ${breakdown.expressCharged} EGP` : "",
+        breakdown.giftCharged
+          ? `Gift wrap ${breakdown.giftCharged} EGP (${items
+              .filter((item) => item.gift)
+              .map((item) => `${item.quantity}× ${item.name}`)
+              .join(", ")}) — no invoice in those boxes`
+          : "",
         `Total ${total} EGP`,
         paymentMethod === "online"
           ? `Payment: online transfer from ${body.payment?.transferPhone}`
@@ -186,6 +199,7 @@ export async function POST(request: Request) {
         uploads: uploadFiles,
         commerce: breakdown,
         express: breakdown.express,
+        gift: breakdown.gift,
         payment: {
           method: paymentMethod,
           transferPhone: body.payment?.transferPhone?.trim() || "",

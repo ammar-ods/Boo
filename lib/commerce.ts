@@ -28,7 +28,7 @@ export function cartBreakdown(
   subtotal: number,
   commerce: Commerce,
   promo?: PromoCode | null,
-  options?: { express?: boolean },
+  options?: { express?: boolean; giftCount?: number },
 ) {
   const discount = promo ? Math.min(subtotal, Math.round((subtotal * promo.percent) / 100)) : 0;
   const afterPromo = Math.max(0, subtotal - discount);
@@ -37,6 +37,10 @@ export function cartBreakdown(
   const shippingCharged = free ? 0 : shipping;
   const expressOn = Boolean(options?.express && commerce.expressEnabled !== false);
   const expressCharged = expressOn ? Math.max(0, Number(commerce.expressPrice) || 0) : 0;
+  const giftPrice = Math.max(0, Number(commerce.giftPrice) || 0);
+  const giftCount =
+    commerce.giftEnabled === false ? 0 : Math.max(0, Math.floor(Number(options?.giftCount) || 0));
+  const giftCharged = giftCount * giftPrice;
   return {
     subtotal,
     discount,
@@ -47,6 +51,9 @@ export function cartBreakdown(
     shippingCharged,
     express: expressOn,
     expressCharged,
-    total: afterPromo + shippingCharged + expressCharged,
+    gift: giftCount > 0,
+    giftCount,
+    giftCharged,
+    total: afterPromo + shippingCharged + expressCharged + giftCharged,
   };
 }

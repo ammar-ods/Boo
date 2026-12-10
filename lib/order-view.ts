@@ -9,6 +9,7 @@ export type OrderLineItem = {
   priceEgp: number;
   image?: string;
   custom?: boolean;
+  gift?: boolean;
   dimensions?: { length?: string; width?: string };
   viewMockups?: { id?: string; label?: string; url: string }[];
   uploads?: { name?: string; url: string }[];
@@ -27,10 +28,14 @@ export type OrderPayload = {
     shippingFree?: boolean;
     expressCharged?: number;
     express?: boolean;
+    giftCharged?: number;
+    giftCount?: number;
+    gift?: boolean;
     total?: number;
   };
   payment?: { method?: string; transferPhone?: string; receiptUrl?: string };
   express?: boolean;
+  gift?: boolean;
 };
 
 export function orderPayload(inquiry: InquiryRecord): OrderPayload {

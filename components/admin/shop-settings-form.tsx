@@ -170,6 +170,72 @@ export function ShopSettingsForm({
             />
           </label>
         </div>
+        <label className="flex items-start justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm">
+          <span>
+            <span className="block">Offer “Make it a Gift” at checkout</span>
+            <span className="text-xs text-muted-foreground">
+              Per piece at checkout. Wrap, a message card, and no invoice in that box.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            name="giftEnabled"
+            defaultChecked={commerce.giftEnabled !== false}
+            className="mt-0.5 size-4 accent-oxford"
+          />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm">
+            Gift fee per piece (EGP)
+            <input
+              name="giftPrice"
+              type="number"
+              min={0}
+              defaultValue={commerce.giftPrice ?? 25}
+              className="mt-1 h-11 w-full rounded-full border border-input px-4 text-sm"
+            />
+          </label>
+          <label className="block text-sm">
+            Gift label · عربي
+            <input
+              name="giftLabelAr"
+              dir="rtl"
+              defaultValue={commerce.giftLabel?.ar ?? "خليها هدية"}
+              className="mt-1 h-11 w-full rounded-full border border-input px-4 text-sm"
+            />
+          </label>
+          <label className="block text-sm">
+            Gift label · English
+            <input
+              name="giftLabelEn"
+              defaultValue={commerce.giftLabel?.en ?? "Make it a Gift"}
+              className="mt-1 h-11 w-full rounded-full border border-input px-4 text-sm"
+            />
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">
+            Gift description · عربي
+            <textarea
+              name="giftHintAr"
+              dir="rtl"
+              rows={3}
+              defaultValue={commerce.giftHint?.ar ?? "هتتغلف، وفيها كارت رسالة، ومن غير فاتورة جوه العلبة."}
+              className="mt-1 w-full rounded-2xl border border-input px-4 py-3 text-sm"
+            />
+          </label>
+          <label className="block text-sm">
+            Gift description · English
+            <textarea
+              name="giftHintEn"
+              rows={3}
+              defaultValue={
+                commerce.giftHint?.en ?? "Wrapped, with a message card, and no invoice inside the box."
+              }
+              className="mt-1 w-full rounded-2xl border border-input px-4 py-3 text-sm"
+            />
+          </label>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             Shipping label · عربي

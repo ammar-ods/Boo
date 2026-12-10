@@ -75,7 +75,8 @@ export default async function InquiryDetailPage({
   const discount = commerce?.discount ?? 0;
   const shipping = commerce?.shippingCharged ?? 0;
   const express = commerce?.expressCharged ?? 0;
-  const total = commerce?.total ?? inquiry.quoted_price ?? subtotal + shipping + express - discount;
+  const gift = commerce?.giftCharged ?? 0;
+  const total = commerce?.total ?? inquiry.quoted_price ?? subtotal + shipping + express + gift - discount;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
@@ -264,6 +265,19 @@ export default async function InquiryDetailPage({
               ) : null}
               <Row label="Shipping" value={commerce?.shippingFree ? "Free" : `${shipping} EGP`} />
               {express > 0 ? <Row label="Express" value={`${express} EGP`} /> : null}
+              {gift > 0 ? <Row label="Make it a Gift" value={`${gift} EGP`} /> : null}
+              {payload.gift || gift > 0 ? (
+                <p className="pt-2 text-xs text-muted-foreground">
+                  Gift wrap is per piece
+                  {items.some((item) => item.gift)
+                    ? `: ${items
+                        .filter((item) => item.gift)
+                        .map((item) => `${item.quantity}× ${item.name}`)
+                        .join(", ")}`
+                    : ""}
+                  . No invoice in those boxes. Include a message card.
+                </p>
+              ) : null}
               <div className="flex items-center justify-between gap-4 pt-3">
                 <dt className="font-heading text-oxford">Total</dt>
                 <dd className="font-heading text-lg text-oxford">{total} EGP</dd>
