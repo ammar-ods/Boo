@@ -1,11 +1,31 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAdmin } from "@/actions/admin";
 import { BooLogo } from "@/components/brand/boo-logo";
 import { SavedToast } from "@/components/admin/saved-toast";
+import { holdRouteLoading } from "@/components/layout/route-loading";
 import { cn } from "@/lib/utils";
+
+function useStudioSaveLoading() {
+  useEffect(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      const saving = headers.has("next-action");
+      if (!saving) return original(input, init);
+      const release = holdRouteLoading();
+      return original(input, init).finally(() => {
+        window.setTimeout(release, 400);
+      });
+    };
+    return () => {
+      window.fetch = original;
+    };
+  }, []);
+}
 
 const WEBSITE_LINKS = [
   { href: "/manage-shop/website", label: "Overview" },
@@ -36,6 +56,7 @@ function navClass(active: boolean) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  useStudioSaveLoading();
   if (pathname.startsWith("/manage-shop/login")) {
     return (
       <div dir="ltr" lang="en" className="admin-desk min-h-screen bg-background text-foreground">

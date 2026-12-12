@@ -7,6 +7,8 @@ const MIN_VISIBLE_MS = 700;
 
 let start: (() => void) | null = null;
 let stop: (() => void) | null = null;
+let release: (() => void) | null = null;
+let holds = 0;
 
 export function startRouteLoading() {
   start?.();
@@ -14,6 +16,23 @@ export function startRouteLoading() {
 
 export function hideRouteLoading() {
   stop?.();
+}
+
+/** Keep the loading screen up past the safety timer. Call the returned function when the work finishes. */
+export function holdRouteLoading() {
+  holds += 1;
+  start?.();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    holds = Math.max(0, holds - 1);
+    if (holds === 0) release?.();
+  };
+}
+
+export function routeLoadingHeld() {
+  return holds > 0;
 }
 
 function isInternalHref(anchor: HTMLAnchorElement) {
@@ -87,9 +106,11 @@ function RouteLoadingInner() {
   useEffect(() => {
     start = () => showRef.current();
     stop = () => hideNowRef.current();
+    release = () => hideSoonRef.current();
     return () => {
       start = null;
       stop = null;
+      release = null;
     };
   }, []);
 
@@ -112,7 +133,17 @@ function RouteLoadingInner() {
 
   useEffect(() => {
     if (!visible) return;
-    const timer = window.setTimeout(() => hideNowRef.current(), 8000);
+    let timer = 0;
+    const tick = () => {
+      timer = window.setTimeout(() => {
+        if (routeLoadingHeld()) {
+          tick();
+          return;
+        }
+        hideNowRef.current();
+      }, 8000);
+    };
+    tick();
     return () => window.clearTimeout(timer);
   }, [visible]);
 

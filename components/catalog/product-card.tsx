@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,8 @@ function cardPhotos(product: Product) {
   return [thumb, ...extras].filter(Boolean);
 }
 
+const CARD_SLIDE_MS = 520;
+
 function CardPhotos({
   images,
   alt,
@@ -41,36 +43,52 @@ function CardPhotos({
   frameClass: string;
 }) {
   const [index, setIndex] = useState(0);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const [dir, setDir] = useState<1 | -1>(1);
   const src = images[Math.min(index, Math.max(0, images.length - 1))] || "";
+  const previous = leaving == null ? "" : images[leaving] || "";
 
-  function step(event: React.MouseEvent, delta: number) {
+  useEffect(() => {
+    if (leaving == null) return;
+    const timer = window.setTimeout(() => setLeaving(null), CARD_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  function step(event: React.MouseEvent, delta: 1 | -1) {
     event.preventDefault();
     event.stopPropagation();
+    if (images.length < 2 || leaving != null) return;
+    setDir(delta);
+    setLeaving(index);
     setIndex((current) => (current + delta + images.length) % images.length);
   }
 
+  const enterClass = dir === 1 ? "cms-banner-slide-in" : "cms-banner-slide-in-prev";
+  const exitClass = dir === 1 ? "cms-banner-slide-out" : "cms-banner-slide-out-prev";
+  const arrowClass =
+    "pointer-events-auto absolute top-1/2 z-10 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/75 opacity-60 transition hover:bg-black/25 hover:opacity-100";
+
   return (
     <div className={`pointer-events-none relative z-[2] overflow-hidden ${frameClass}`}>
+      {previous ? (
+        <Image key={`leave-${previous}`} src={previous} alt="" fill className={`object-cover ${exitClass}`} />
+      ) : null}
       {src ? (
-        <Image src={src} alt={alt} fill className="object-cover transition duration-500 group-hover:scale-105" />
+        <Image
+          key={src}
+          src={src}
+          alt={alt}
+          fill
+          className={`object-cover ${leaving != null ? enterClass : "transition duration-500 group-hover:scale-105"}`}
+        />
       ) : null}
       {images.length > 1 ? (
         <>
-          <button
-            type="button"
-            aria-label="Previous photo"
-            className="pointer-events-auto absolute start-1.5 top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/75 text-oxford/70 shadow-sm backdrop-blur-sm"
-            onClick={(event) => step(event, -1)}
-          >
-            <ChevronLeft className="size-3.5 rtl:rotate-180" />
+          <button type="button" aria-label="Previous photo" className={`${arrowClass} start-1`} onClick={(event) => step(event, -1)}>
+            <ChevronLeft className="size-3 stroke-[1.5] rtl:rotate-180" />
           </button>
-          <button
-            type="button"
-            aria-label="Next photo"
-            className="pointer-events-auto absolute end-1.5 top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/75 text-oxford/70 shadow-sm backdrop-blur-sm"
-            onClick={(event) => step(event, 1)}
-          >
-            <ChevronRight className="size-3.5 rtl:rotate-180" />
+          <button type="button" aria-label="Next photo" className={`${arrowClass} end-1`} onClick={(event) => step(event, 1)}>
+            <ChevronRight className="size-3 stroke-[1.5] rtl:rotate-180" />
           </button>
         </>
       ) : null}
