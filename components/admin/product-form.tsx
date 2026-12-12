@@ -26,7 +26,7 @@ export function ProductForm({
     width: 360,
     height: 360,
   };
-  const [extraViews, setExtraViews] = useState<ProductView[]>(initialViews.slice(1));
+  const [extraViews] = useState<ProductView[]>(initialViews.slice(1));
   const [wrap, setWrap] = useState(Boolean(product?.wrapPreview) || product?.category === "Drinkware");
   const [customizable, setCustomizable] = useState(product?.customizable !== false);
   const [allowImage, setAllowImage] = useState(product?.allowImage !== false);
@@ -119,7 +119,7 @@ export function ProductForm({
             <h2 className="font-heading text-xl text-oxford">Photos</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {customizable
-                ? "Click a card to upload. The shop thumbnail is the catalog card. Mockups are the blank product photos customers print on."
+                ? "The shop thumbnail is the catalog card. Gallery photos are extra angles shoppers can flip through. The front mockup is the blank product photo."
                 : "Ready-made pieces use a photo gallery — angles, colors, or close-ups of the same item. No print mockup needed."}
             </p>
           </div>
@@ -167,103 +167,44 @@ export function ProductForm({
             </div>
           ) : null}
 
-          {customizable ? (
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-oxford">More sides</p>
-                <button
-                  type="button"
-                  className="rounded-full bg-oxford px-3 py-1.5 text-sm text-white"
-                  onClick={() =>
-                    setExtraViews((current) => [
-                      ...current,
-                      {
-                        id: `side-${current.length + 2}`,
-                        label: current.length === 0 ? "Back" : `Side ${current.length + 2}`,
-                        mockup: "",
-                        safe_zone_bounds: safe,
-                      },
-                    ])
-                  }
-                >
-                  Add side
-                </button>
-              </div>
-              {extraViews.length ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {extraViews.map((view, index) => (
-                    <div key={view.id} className="space-y-2">
-                      <input type="hidden" name="extra_id" value={view.id} />
-                      <input type="hidden" name="extra_existing" value={view.mockup} />
-                      <input type="hidden" name="extra_left" value={view.safe_zone_bounds.left} />
-                      <input type="hidden" name="extra_top" value={view.safe_zone_bounds.top} />
-                      <input type="hidden" name="extra_width" value={view.safe_zone_bounds.width} />
-                      <input type="hidden" name="extra_height" value={view.safe_zone_bounds.height} />
-                      <ImageCard name="extra_mockup" label={view.label || "Side"} preview={view.mockup}>
-                        <div className="flex items-center gap-2">
-                          <input
-                            name="extra_label"
-                            defaultValue={view.label}
-                            className="h-8 min-w-0 flex-1 rounded-lg border-0 bg-white/90 px-2 text-xs outline-none"
-                          />
-                          <button
-                            type="button"
-                            className="text-xs text-red-700"
-                            onClick={() => setExtraViews((current) => current.filter((_, i) => i !== index))}
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </ImageCard>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">No extra sides yet. Add a back print if the piece needs one.</p>
-              )}
-            </>
-          ) : (
-            <>
-              <input type="hidden" name="gallery_enabled" value="on" />
-              {extraViews.map((view) => (
-                <div key={view.id} className="hidden">
-                  <input type="hidden" name="extra_id" value={view.id} />
-                  <input type="hidden" name="extra_existing" value={view.mockup} />
-                  <input type="hidden" name="extra_label" value={view.label} />
-                  <input type="hidden" name="extra_left" value={view.safe_zone_bounds.left} />
-                  <input type="hidden" name="extra_top" value={view.safe_zone_bounds.top} />
-                  <input type="hidden" name="extra_width" value={view.safe_zone_bounds.width} />
-                  <input type="hidden" name="extra_height" value={view.safe_zone_bounds.height} />
-                </div>
+          <input type="hidden" name="gallery_enabled" value="on" />
+          {extraViews.map((view) => (
+            <div key={view.id} className="hidden">
+              <input type="hidden" name="extra_id" value={view.id} />
+              <input type="hidden" name="extra_existing" value={view.mockup} />
+              <input type="hidden" name="extra_label" value={view.label} />
+              <input type="hidden" name="extra_left" value={view.safe_zone_bounds.left} />
+              <input type="hidden" name="extra_top" value={view.safe_zone_bounds.top} />
+              <input type="hidden" name="extra_width" value={view.safe_zone_bounds.width} />
+              <input type="hidden" name="extra_height" value={view.safe_zone_bounds.height} />
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-oxford">Gallery</p>
+            <button
+              type="button"
+              className="rounded-full bg-oxford px-3 py-1.5 text-sm text-white"
+              onClick={() =>
+                setGallery((current) => [...current, { id: `gallery-${current.length + 1}`, src: "" }])
+              }
+            >
+              Add photo
+            </button>
+          </div>
+          {gallery.length ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {gallery.map((item, index) => (
+                <GalleryCard
+                  key={item.id}
+                  existing={item.src}
+                  onRemove={() => setGallery((current) => current.filter((_, i) => i !== index))}
+                />
               ))}
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-oxford">Gallery</p>
-                <button
-                  type="button"
-                  className="rounded-full bg-oxford px-3 py-1.5 text-sm text-white"
-                  onClick={() =>
-                    setGallery((current) => [...current, { id: `gallery-${current.length + 1}`, src: "" }])
-                  }
-                >
-                  Add photo
-                </button>
-              </div>
-              {gallery.length ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {gallery.map((item, index) => (
-                    <GalleryCard
-                      key={item.id}
-                      existing={item.src}
-                      onRemove={() => setGallery((current) => current.filter((_, i) => i !== index))}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Add front, side, back, or any other shots of this piece.
-                </p>
-              )}
-            </>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Add front, side, back, or any other shots of this piece.
+            </p>
           )}
         </section>
       </div>

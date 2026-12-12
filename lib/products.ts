@@ -380,15 +380,14 @@ export function productThumbnail(product: Product) {
 
 export function productGallery(product: Product) {
   const extras = (product.gallery ?? []).filter(Boolean);
+  const thumb = productThumbnail(product);
+  const photos = [thumb, ...extras.filter((src) => src !== thumb)].filter(Boolean);
+  if (photos.length) return photos;
   if (product.customizable === false) {
-    const thumb = productThumbnail(product);
-    const photos = [thumb, ...extras.filter((src) => src !== thumb)].filter(Boolean);
-    if (photos.length) return photos;
     return productViews(product)
       .map((view) => view.mockup)
       .filter(Boolean);
   }
-  if (extras.length) return extras;
   return [];
 }
 
