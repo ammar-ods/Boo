@@ -95,7 +95,7 @@ export default async function AdminInvoicePage({
             </p>
             {payload.express || express > 0 ? <p className="text-sm">{expressLabel}</p> : null}
             {payload.gift || gift > 0 ? (
-              <p className="text-sm">{giftLabel} on marked items. Do not place this invoice inside those boxes.</p>
+              <p className="text-sm">{giftLabel}. Do not place this invoice inside the box.</p>
             ) : null}
           </div>
         </section>
@@ -119,7 +119,6 @@ export default async function AdminInvoicePage({
                     item.dimensions?.length || item.dimensions?.width
                       ? `${item.dimensions?.length || "?"}×${item.dimensions?.width || "?"}`
                       : "",
-                    item.gift ? "Gift wrap" : "",
                   ]
                     .filter(Boolean)
                     .join(" · ") || "—"}

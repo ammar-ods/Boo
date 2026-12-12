@@ -46,6 +46,19 @@ export type SectionStyle = {
   marginTop?: number;
   marginBottom?: number;
   rounded?: boolean;
+  cardsPerRow?: number;
+  cardsPerRowMobile?: number;
+  cardsInset?: number;
+  overlayEnabled?: boolean;
+  overlayColor?: string;
+  overlayOpacity?: number;
+  overlayIntensity?: number;
+  overlayDirection?: "left" | "right" | "top" | "bottom";
+  overlayTextColor?: string;
+  overlayTextSize?: number;
+  overlayTextX?: number;
+  overlayTextY?: number;
+  overlayTextAlign?: "start" | "center" | "end";
   showOnMobile?: boolean;
   showOnDesktop?: boolean;
 };
@@ -73,6 +86,7 @@ export type SectionContent = {
   productSlugs?: string[];
   collection?: string;
   tiles?: { title: Localized; body: Localized; label?: Localized }[];
+  overlayText?: Localized;
   boxBadge?: Localized;
   boxTitle?: Localized;
   boxPrice?: Localized;
@@ -121,6 +135,9 @@ export type SiteChrome = {
   showDiscipline: boolean;
   navLinks: NavLink[];
   catalogSections: CatalogSection[];
+  catalogCardsPerRow?: number;
+  catalogCardsPerRowMobile?: number;
+  catalogCardsInset?: number;
   logo: string;
   footerLogo: string;
   showFooter: boolean;
@@ -1227,6 +1244,9 @@ export function migrateSite(raw: unknown): SiteDocument {
             icon: typeof (section as CatalogSection).icon === "string" ? (section as CatalogSection).icon : "",
           }))
         : DEFAULT_CHROME.catalogSections,
+      catalogCardsPerRow: Math.min(8, Math.max(1, Number(chrome.catalogCardsPerRow) || 4)),
+      catalogCardsPerRowMobile: Math.min(4, Math.max(1, Number(chrome.catalogCardsPerRowMobile) || 2)),
+      catalogCardsInset: Math.max(0, Number(chrome.catalogCardsInset ?? 12) || 0),
       logo: typeof chrome.logo === "string" && chrome.logo.trim() ? chrome.logo.trim() : DEFAULT_CHROME.logo,
       footerLogo:
         typeof chrome.footerLogo === "string" && chrome.footerLogo.trim()

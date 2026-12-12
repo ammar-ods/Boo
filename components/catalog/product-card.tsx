@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PencilLine, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, PencilLine, Plus } from "lucide-react";
 import {
   localizedChoice,
   localizedName,
@@ -24,6 +24,59 @@ import { useEdit } from "@/lib/edit-context";
 import { pick } from "@/lib/site";
 import { startRouteLoading } from "@/components/layout/route-loading";
 import { revealCartAfterPause } from "@/lib/storefront-ui";
+
+function cardPhotos(product: Product) {
+  const thumb = productThumbnail(product);
+  const extras = (product.gallery ?? []).filter((src) => src && src !== thumb);
+  return [thumb, ...extras].filter(Boolean);
+}
+
+function CardPhotos({
+  images,
+  alt,
+  frameClass,
+}: {
+  images: string[];
+  alt: string;
+  frameClass: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const src = images[Math.min(index, Math.max(0, images.length - 1))] || "";
+
+  function step(event: React.MouseEvent, delta: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    setIndex((current) => (current + delta + images.length) % images.length);
+  }
+
+  return (
+    <div className={`pointer-events-none relative z-[2] overflow-hidden ${frameClass}`}>
+      {src ? (
+        <Image src={src} alt={alt} fill className="object-cover transition duration-500 group-hover:scale-105" />
+      ) : null}
+      {images.length > 1 ? (
+        <>
+          <button
+            type="button"
+            aria-label="Previous photo"
+            className="pointer-events-auto absolute start-1.5 top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/75 text-oxford/70 shadow-sm backdrop-blur-sm"
+            onClick={(event) => step(event, -1)}
+          >
+            <ChevronLeft className="size-3.5 rtl:rotate-180" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next photo"
+            className="pointer-events-auto absolute end-1.5 top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/75 text-oxford/70 shadow-sm backdrop-blur-sm"
+            onClick={(event) => step(event, 1)}
+          >
+            <ChevronRight className="size-3.5 rtl:rotate-180" />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 export function ProductCard({
   product,
@@ -52,6 +105,7 @@ export function ProductCard({
   const name = localizedName(product, locale);
   const tagline = localizedTagline(product, locale);
   const image = productThumbnail(product);
+  const photos = cardPhotos(product);
   const customizable = product.customizable !== false;
   const options = productOptions(product);
   const swatches = options.choices.slice(0, 4);
@@ -90,9 +144,12 @@ export function ProductCard({
           pressed ? "scale-[0.97]" : ""
         }`}
       >
-        <Link href={`/product/${product.slug}`} onClick={pulse} className={`relative size-24 shrink-0 overflow-hidden bg-chip sm:size-28 ${thumbRadius}`}>
-          {image ? <Image src={image} alt={name} fill className="object-cover" /> : null}
-        </Link>
+        <div className={`relative size-24 shrink-0 bg-chip sm:size-28 ${thumbRadius}`}>
+          <Link href={`/product/${product.slug}`} onClick={pulse} className="absolute inset-0">
+            <span className="sr-only">{name}</span>
+          </Link>
+          <CardPhotos images={photos} alt={name} frameClass="absolute inset-0" />
+        </div>
         <Link href={`/product/${product.slug}`} onClick={pulse} className="min-w-0 flex-1 py-1 pe-12">
           <p className="text-[10px] font-bold tracking-[0.16em] text-oxford/45 uppercase">
             {categoryLabel || product.category}
@@ -119,26 +176,20 @@ export function ProductCard({
         compact ? "bg-cream p-2 ring-1 ring-oxford/8 sm:p-2.5" : "bg-white p-3 sm:p-4"
       } ${cardRadius} ${pressed ? "scale-[0.97]" : ""}`}
     >
-      <div className={`relative overflow-hidden bg-chip ${thumbRadius} ${compact ? "mb-2" : "mb-4"}`}>
-        <Link href={`/product/${product.slug}`} onClick={pulse} className="block">
-          <div className={`relative overflow-hidden ${compact ? "aspect-square" : "aspect-[4/5]"}`}>
-            {image ? (
-              <Image
-                src={image}
-                alt={name}
-                fill
-                className="object-cover transition duration-500 group-hover:scale-105"
-              />
-            ) : null}
-            <span
-              className={`absolute start-2 top-2 rounded bg-white/92 font-bold tracking-[0.14em] text-oxford uppercase shadow-sm ${
-                compact ? "px-1.5 py-0.5 text-[9px]" : "start-3 top-3 px-2.5 py-1 text-[10px]"
-              }`}
-            >
-              {categoryLabel || product.category}
-            </span>
-          </div>
-        </Link>
+      <div className={`relative bg-chip ${thumbRadius} ${compact ? "mb-2" : "mb-4"}`}>
+        <Link href={`/product/${product.slug}`} onClick={pulse} className="absolute inset-0 z-[1]" aria-label={name} />
+        <CardPhotos
+          images={photos}
+          alt={name}
+          frameClass={compact ? "aspect-square" : "aspect-[4/5]"}
+        />
+        <span
+          className={`pointer-events-none absolute start-2 top-2 z-[2] rounded bg-white/92 font-bold tracking-[0.14em] text-oxford uppercase shadow-sm ${
+            compact ? "px-1.5 py-0.5 text-[9px]" : "start-3 top-3 px-2.5 py-1 text-[10px]"
+          }`}
+        >
+          {categoryLabel || product.category}
+        </span>
       </div>
       <Link href={`/product/${product.slug}`} onClick={pulse} className="flex flex-1 flex-col justify-between">
         <div>

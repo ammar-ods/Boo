@@ -56,6 +56,7 @@ async function writeJson(file: string, value: unknown) {
 type SafeZonePayload = Product["safe_zone_bounds"] & {
   tagline?: string;
   taglineAr?: string;
+  keywords?: string;
   nameAr?: string;
   descriptionAr?: string;
   materials?: string[];
@@ -181,6 +182,7 @@ function rowToProduct(row: Record<string, unknown>): Product {
     category: normalizeCategoryId(String(row.category ?? seed?.category ?? "")),
     tagline: String(row.tagline ?? bounds.tagline ?? seed?.tagline ?? ""),
     taglineAr: String(bounds.taglineAr ?? row.tagline_ar ?? row.taglineAr ?? seed?.taglineAr ?? ""),
+    keywords: String(bounds.keywords ?? seed?.keywords ?? "").slice(0, 300),
     description: String(row.description ?? seed?.description ?? ""),
     descriptionAr: String(
       bounds.descriptionAr ?? row.description_ar ?? row.descriptionAr ?? seed?.descriptionAr ?? "",
@@ -253,6 +255,7 @@ function productToRow(product: Product) {
     ...product.safe_zone_bounds,
     tagline: product.tagline,
     taglineAr: product.taglineAr,
+    keywords: product.keywords,
     nameAr: product.nameAr,
     descriptionAr: product.descriptionAr,
     specPoints: product.specPoints,

@@ -95,15 +95,25 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     setIconForId(null);
   }
 
-  const cardSize = "w-[calc(50%-0.5rem)] sm:w-52";
+  const columns = Math.min(8, Math.max(1, Math.round(site.chrome.catalogCardsPerRow ?? 4) || 4));
+  const columnsMobile = Math.min(4, Math.max(1, Math.round(site.chrome.catalogCardsPerRowMobile ?? 2) || 2));
+  const pad = Math.max(0, Math.round(site.chrome.catalogCardsInset ?? 12) || 0);
+  void embedded;
   const grid = (
-    <div className="flex flex-wrap justify-center gap-4">
+    <div
+      className="shop-section-cards"
+      style={{
+        ["--shop-cards" as string]: String(columns),
+        ["--shop-cards-mobile" as string]: String(columnsMobile),
+        paddingInline: pad,
+      }}
+    >
       {sections.map((section, index) => {
         const page = pageForCard(section, pages);
         const title = page?.title ?? section.label;
         const Icon = iconFor(section.id, index);
         const gold = index % 2 === 0;
-        const cardClass = `group relative flex ${cardSize} flex-col items-center rounded-[16px] bg-white p-5 text-center shadow-sm transition-all hover:shadow-md ${
+        const cardClass = `group relative flex w-full min-w-0 flex-col items-center rounded-[16px] bg-white p-4 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
           section.visible === false ? "opacity-50" : ""
         }`;
         const body = (
@@ -217,7 +227,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
       })}
       {editing ? (
         <div
-          className={`flex ${cardSize} flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center`}
+          className="flex w-full min-w-0 flex-col items-center justify-center rounded-[16px] border-2 border-dashed border-oxford/20 bg-white/60 p-4 text-center"
           onClick={(event) => event.stopPropagation()}
         >
           <Plus className="mb-2 size-6 text-oxford/40" />
@@ -253,6 +263,5 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     </div>
   );
 
-  if (embedded) return grid;
-  return <div className="cms-copy">{grid}</div>;
+  return grid;
 }

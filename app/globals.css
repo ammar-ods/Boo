@@ -270,6 +270,18 @@ html.locale-fading body {
   }
 }
 
+.shop-section-cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(var(--shop-cards-mobile, 2), minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .shop-section-cards {
+    grid-template-columns: repeat(var(--shop-cards, 4), minmax(0, 1fr));
+  }
+}
+
 .cms-media {
   width: var(--cms-img-w, 100%);
   max-width: 100%;

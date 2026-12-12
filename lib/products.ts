@@ -23,6 +23,7 @@ export type Product = {
   category: ProductCategory;
   tagline: string;
   taglineAr: string;
+  keywords?: string;
   description: string;
   descriptionAr: string;
   specPoints?: { ar: string; en: string }[];

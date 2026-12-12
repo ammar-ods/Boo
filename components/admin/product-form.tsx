@@ -72,6 +72,21 @@ export function ProductForm({
             <Field label="Tagline · English" name="tagline" defaultValue={product?.tagline} />
             <Field label="Tagline · عربي" name="taglineAr" defaultValue={product?.taglineAr} dir="rtl" />
           </div>
+          <label className="block space-y-1.5 text-sm">
+            <Label htmlFor="keywords">Keywords</Label>
+            <textarea
+              id="keywords"
+              name="keywords"
+              rows={3}
+              maxLength={300}
+              defaultValue={product?.keywords ?? ""}
+              placeholder="mug, tumbler, هدية, office"
+              className="w-full rounded-2xl border border-input bg-white px-4 py-3 text-sm"
+            />
+            <span className="block text-xs text-muted-foreground">
+              Extra words shoppers can type to find this product. Separate them with commas.
+            </span>
+          </label>
           <SpecPointsEditor product={product} />
           <div className="space-y-1.5">
             <Label htmlFor="category">Category</Label>

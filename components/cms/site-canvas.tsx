@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { GiftSetsBanner } from "@/components/home/gift-sets-banner";
 import { ShopSectionsGrid } from "@/components/home/shop-sections-grid";
 import { AutoScroller } from "@/components/cms/auto-scroller";
-import { BannerSlideshow } from "@/components/cms/banner-slideshow";
+import { BannerSlideshow, type BannerOverlaySettings } from "@/components/cms/banner-slideshow";
 import { ResponsiveImg } from "@/components/cms/responsive-img";
 import { BundlesGrid } from "@/components/shop/bundles-grid";
 import type { Bundle } from "@/lib/bundles";
@@ -82,7 +82,11 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
     <div className={editing && selectedId ? "sm:pe-[24.5rem]" : ""} data-cms-editing={editing ? "" : undefined}>
       {visible.map((section) => (
         <Fragment key={section.id}>
-        {isHome && section.type === "products" && !hasCollections ? <ShopSectionsGrid /> : null}
+        {isHome && section.type === "products" && !hasCollections ? (
+          <div onClick={() => editing && setSelectedId(section.id)}>
+            <ShopSectionsGrid />
+          </div>
+        ) : null}
         <div
           data-section-id={section.id}
           className={`relative ${sectionViewportClass(section.style, editing)} ${editing && selectedId === section.id ? "ring-2 ring-oxford/25" : ""}`}
@@ -205,6 +209,22 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
       ) : null}
     </div>
   );
+}
+
+function bannerOverlay(section: SiteSection, locale: string): BannerOverlaySettings | undefined {
+  if (!section.style.overlayEnabled) return undefined;
+  return {
+    color: section.style.overlayColor || "#0a2540",
+    opacity: section.style.overlayOpacity ?? 70,
+    intensity: section.style.overlayIntensity ?? 42,
+    direction: section.style.overlayDirection || "left",
+    text: pick(section.content.overlayText, locale),
+    textColor: section.style.overlayTextColor || "#ffffff",
+    textSize: section.style.overlayTextSize ?? 32,
+    textX: section.style.overlayTextX ?? 8,
+    textY: section.style.overlayTextY ?? 50,
+    textAlign: section.style.overlayTextAlign || "start",
+  };
 }
 
 function imageAspect(section: SiteSection) {
@@ -462,6 +482,7 @@ function SectionView({
           rounded={Boolean(section.style.imageRounded)}
           intervalMs={8000}
           priority={priority}
+          overlay={bannerOverlay(section, locale)}
         />
         {pick(section.content.title, locale) || pick(section.content.body, locale) || actions ? (
           <div className={`cms-copy pt-5 sm:pt-6 ${centered ? "text-center" : "text-start"}`}>
@@ -635,8 +656,8 @@ function SectionView({
               {body ? <p className="min-w-0 max-w-md text-sm text-pretty text-muted-foreground sm:max-w-xs lg:max-w-md">{body}</p> : null}
             </div>
           ) : null}
-          <ShopSectionsGrid embedded />
         </div>
+        <ShopSectionsGrid embedded />
       </SectionShell>
     );
   }

@@ -352,6 +352,7 @@ function LayoutTab({
           />
         </div>
       </Group>
+      {section.type === "collections" || section.type === "products" ? <SectionCardsFields /> : null}
       <Group title="Color">
         <div className="grid grid-cols-2 gap-2">
           <ColorField
@@ -458,6 +459,14 @@ function MediaTab({
       </div>
     );
   }
+  if (section.type === "banner") {
+    return (
+      <div className="space-y-4">
+        <DefaultMediaFields section={section} patch={patch} />
+        <BannerOverlayFields section={section} patch={patch} />
+      </div>
+    );
+  }
   if (section.type === "slideshow") {
     return (
       <div className="space-y-4">
@@ -486,6 +495,147 @@ function MediaTab({
   }
 
   return <DefaultMediaFields section={section} patch={patch} />;
+}
+
+function SectionCardsFields() {
+  const { site, setChrome } = useEdit();
+  const chrome = site.chrome;
+  return (
+    <Group title="Section cards">
+      <div className="grid grid-cols-2 gap-2">
+        <NumberField
+          label="Cards per row"
+          value={chrome.catalogCardsPerRow ?? 4}
+          onChange={(catalogCardsPerRow) =>
+            setChrome({ catalogCardsPerRow: Math.min(8, Math.max(1, catalogCardsPerRow)) })
+          }
+        />
+        <NumberField
+          label="Cards per row · phone"
+          value={chrome.catalogCardsPerRowMobile ?? 2}
+          onChange={(catalogCardsPerRowMobile) =>
+            setChrome({ catalogCardsPerRowMobile: Math.min(4, Math.max(1, catalogCardsPerRowMobile)) })
+          }
+        />
+      </div>
+      <NumberField
+        label="Side padding"
+        value={chrome.catalogCardsInset ?? 12}
+        onChange={(catalogCardsInset) => setChrome({ catalogCardsInset: Math.max(0, catalogCardsInset) })}
+      />
+      <p className="text-[11px] leading-relaxed text-oxford/50">
+        Side padding is the space beside the cards under the banner. Raise the row count to fit more cards across.
+      </p>
+    </Group>
+  );
+}
+
+function BannerOverlayFields({
+  section,
+  patch,
+}: {
+  section: SiteSection;
+  patch: ReturnType<typeof useEdit>["patchSection"];
+}) {
+  const text = section.content.overlayText;
+  return (
+    <Group title="Gradient overlay">
+      <SwitchRow
+        label="Fade overlay"
+        checked={Boolean(section.style.overlayEnabled)}
+        onChange={(overlayEnabled) => patch(section.id, { style: { overlayEnabled } })}
+      />
+      <p className="text-[11px] leading-relaxed text-oxford/50">
+        A color that fades out across the banner photo. Auto banners are unchanged. Horizontal 0 is the left edge, so 12 sits on the left third.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <ColorField
+          label="Color"
+          value={section.style.overlayColor ?? "#0a2540"}
+          onChange={(overlayColor) => patch(section.id, { style: { overlayColor } })}
+        />
+        <NumberField
+          label="Strength %"
+          value={section.style.overlayOpacity ?? 70}
+          onChange={(overlayOpacity) =>
+            patch(section.id, { style: { overlayOpacity: Math.min(100, Math.max(0, overlayOpacity)) } })
+          }
+        />
+        <NumberField
+          label="Fade reach %"
+          value={section.style.overlayIntensity ?? 42}
+          onChange={(overlayIntensity) =>
+            patch(section.id, { style: { overlayIntensity: Math.min(100, Math.max(0, overlayIntensity)) } })
+          }
+        />
+        <SelectField
+          label="Fades from"
+          value={section.style.overlayDirection ?? "left"}
+          onChange={(overlayDirection) =>
+            patch(section.id, {
+              style: { overlayDirection: overlayDirection as "left" | "right" | "top" | "bottom" },
+            })
+          }
+          options={[
+            ["left", "Left"],
+            ["right", "Right"],
+            ["top", "Top"],
+            ["bottom", "Bottom"],
+          ]}
+        />
+      </div>
+      <TextField
+        label="Text · عربي"
+        value={text?.ar ?? ""}
+        onChange={(ar) => patch(section.id, { content: { overlayText: { ar, en: text?.en ?? "" } } })}
+      />
+      <TextField
+        label="Text · English"
+        value={text?.en ?? ""}
+        onChange={(en) => patch(section.id, { content: { overlayText: { ar: text?.ar ?? "", en } } })}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <ColorField
+          label="Text color"
+          value={section.style.overlayTextColor ?? "#ffffff"}
+          onChange={(overlayTextColor) => patch(section.id, { style: { overlayTextColor } })}
+        />
+        <NumberField
+          label="Text size"
+          value={section.style.overlayTextSize ?? 32}
+          onChange={(overlayTextSize) =>
+            patch(section.id, { style: { overlayTextSize: Math.min(96, Math.max(12, overlayTextSize)) } })
+          }
+        />
+        <NumberField
+          label="Horizontal %"
+          value={section.style.overlayTextX ?? 8}
+          onChange={(overlayTextX) =>
+            patch(section.id, { style: { overlayTextX: Math.min(100, Math.max(0, overlayTextX)) } })
+          }
+        />
+        <NumberField
+          label="Vertical %"
+          value={section.style.overlayTextY ?? 50}
+          onChange={(overlayTextY) =>
+            patch(section.id, { style: { overlayTextY: Math.min(100, Math.max(0, overlayTextY)) } })
+          }
+        />
+      </div>
+      <SelectField
+        label="Text align"
+        value={section.style.overlayTextAlign ?? "start"}
+        onChange={(overlayTextAlign) =>
+          patch(section.id, { style: { overlayTextAlign: overlayTextAlign as "start" | "center" | "end" } })
+        }
+        options={[
+          ["start", "Start"],
+          ["center", "Center"],
+          ["end", "End"],
+        ]}
+      />
+    </Group>
+  );
 }
 
 function DefaultMediaFields({

@@ -268,14 +268,7 @@ export default async function InquiryDetailPage({
               {gift > 0 ? <Row label="Make it a Gift" value={`${gift} EGP`} /> : null}
               {payload.gift || gift > 0 ? (
                 <p className="pt-2 text-xs text-muted-foreground">
-                  Gift wrap is per piece
-                  {items.some((item) => item.gift)
-                    ? `: ${items
-                        .filter((item) => item.gift)
-                        .map((item) => `${item.quantity}× ${item.name}`)
-                        .join(", ")}`
-                    : ""}
-                  . No invoice in those boxes. Include a message card.
+                  The whole box is wrapped. No invoice inside. Include a message card.
                 </p>
               ) : null}
               <div className="flex items-center justify-between gap-4 pt-3">

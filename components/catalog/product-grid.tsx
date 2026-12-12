@@ -56,11 +56,20 @@ export function ProductGrid({
     }
     if (query) {
       const needle = query.toLowerCase();
-      next = next.filter(
-        (product) =>
-          product.name.toLowerCase().includes(needle) ||
-          product.tagline.toLowerCase().includes(needle) ||
-          product.category.toLowerCase().includes(needle),
+      next = next.filter((product) =>
+        [
+          product.name,
+          product.nameAr,
+          product.tagline,
+          product.taglineAr,
+          product.category,
+          product.description,
+          product.descriptionAr,
+          product.keywords,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
       );
     }
     if (inStock) next = next.filter((product) => !product.archived);

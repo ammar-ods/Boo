@@ -19,7 +19,7 @@ import { FORM_LIMITS } from "@/lib/form-limits";
 import { storeOrderAsset } from "@/lib/order-assets";
 import { shopReturnPath } from "@/lib/storefront-ui";
 import { startRouteLoading } from "@/components/layout/route-loading";
-import { Banknote, Lock, QrCode } from "lucide-react";
+import { Banknote, Gift, Lock, QrCode } from "lucide-react";
 
 function shopError(code: string | undefined, translate: (key: string) => string, fallback: string) {
   if (code === "file_large") return translate("fileTooBig");
@@ -53,19 +53,16 @@ export function CheckoutForm({
   const [promoInput, setPromoInput] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [express, setExpress] = useState(false);
-  const [giftIds, setGiftIds] = useState<string[]>([]);
+  const [gift, setGift] = useState(false);
   const subtotal = cartTotal(items);
   const payPhone = site.chrome.payPhone || "01000000000";
   const promo = useMemo(
     () => matchPromo(appliedCode, site.promo.codes ?? []),
     [appliedCode, site.promo.codes],
   );
+  const breakdown = cartBreakdown(subtotal, site.commerce, promo, { express, gift });
   const expressOffered = site.commerce.expressEnabled !== false && (site.commerce.expressPrice ?? 0) >= 0;
   const giftOffered = site.commerce.giftEnabled !== false && (site.commerce.giftPrice ?? 0) >= 0;
-  const giftCount = giftOffered
-    ? items.reduce((sum, item) => sum + (giftIds.includes(item.id) ? item.quantity : 0), 0)
-    : 0;
-  const breakdown = cartBreakdown(subtotal, site.commerce, promo, { express, giftCount });
   const checkoutFields = site.commerce.checkoutFields?.length
     ? site.commerce.checkoutFields
     : [];
@@ -135,6 +132,7 @@ export function CheckoutForm({
         fields,
         promoCode: appliedCode,
         express,
+        gift,
         shipping: breakdown.shippingCharged,
         shippingFree: breakdown.shippingFree,
         discount: breakdown.discount,
@@ -155,7 +153,6 @@ export function CheckoutForm({
           custom: item.custom,
           printText: item.printText,
           dimensions: item.dimensions,
-          gift: giftOffered && giftIds.includes(item.id),
         })),
       }),
     });
@@ -316,24 +313,7 @@ export function CheckoutForm({
     <aside className="rounded-[16px] bg-[#f5f3ef] p-4 sm:p-5">
       <EditableCopy k="yourOrder" as="p" className="text-xs font-semibold tracking-[0.14em] text-oxford/45 uppercase" />
       <div className="mt-3 max-h-[min(22rem,50vh)] overflow-y-auto lg:max-h-[calc(100dvh-26rem)]">
-        <CartLines
-          items={items}
-          compact
-          gift={
-            giftOffered
-              ? {
-                  priceLabel: formatPrice(site.commerce.giftPrice ?? 0),
-                  label: pick(site.commerce.giftLabel, locale) || t("giftOrder"),
-                  hint: pick(site.commerce.giftHint, locale) || t("giftHint"),
-                  selected: (id) => giftIds.includes(id),
-                  onToggle: (id) =>
-                    setGiftIds((current) =>
-                      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-                    ),
-                }
-              : undefined
-          }
-        />
+        <CartLines items={items} compact />
       </div>
       {expressOffered ? (
         <label className="mt-4 flex cursor-pointer items-start justify-between gap-3 rounded-[12px] bg-white px-4 py-3 text-sm ring-1 ring-oxford/10">
@@ -353,6 +333,36 @@ export function CheckoutForm({
               className="size-4 accent-oxford"
               checked={express}
               onChange={(event) => setExpress(event.target.checked)}
+            />
+          </span>
+        </label>
+      ) : null}
+      {giftOffered ? (
+        <label className="mt-3 flex cursor-pointer items-start justify-between gap-3 rounded-[12px] bg-white px-4 py-3 text-sm ring-1 ring-oxford/10">
+          <span className="flex min-w-0 gap-2">
+            <Gift className="mt-0.5 size-4 shrink-0 text-oxford" />
+            <span className="min-w-0">
+              <EditableLoc
+                className="block font-medium text-oxford"
+                value={site.commerce.giftLabel}
+                fallback={t("giftOrder")}
+                onChange={(giftLabel) => setCommerce({ giftLabel })}
+              />
+              <EditableLoc
+                className="mt-0.5 block text-xs text-muted-foreground"
+                value={site.commerce.giftHint}
+                fallback={t("giftHint")}
+                onChange={(giftHint) => setCommerce({ giftHint })}
+              />
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="text-xs font-semibold text-oxford">{formatPrice(site.commerce.giftPrice ?? 0)}</span>
+            <input
+              type="checkbox"
+              className="size-4 accent-oxford"
+              checked={gift}
+              onChange={(event) => setGift(event.target.checked)}
             />
           </span>
         </label>

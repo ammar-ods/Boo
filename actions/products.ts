@@ -186,6 +186,10 @@ async function productFromForm(formData: FormData, existing?: Product): Promise<
     category,
     tagline: String(formData.get("tagline") || "Custom studio piece."),
     taglineAr: String(formData.get("taglineAr") || existing?.taglineAr || ""),
+    keywords: String(formData.get("keywords") || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300),
     description: String(formData.get("description") || ""),
     descriptionAr: String(formData.get("descriptionAr") || existing?.descriptionAr || ""),
     specPoints: parseSpecPoints(formData),

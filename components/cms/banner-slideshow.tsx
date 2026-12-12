@@ -7,6 +7,68 @@ import { ResponsiveImg } from "@/components/cms/responsive-img";
 import { startRouteLoading } from "@/components/layout/route-loading";
 import type { GalleryItem } from "@/lib/site";
 
+export type BannerOverlaySettings = {
+  color: string;
+  opacity: number;
+  intensity: number;
+  direction: "left" | "right" | "top" | "bottom";
+  text?: string;
+  textColor?: string;
+  textSize?: number;
+  textX?: number;
+  textY?: number;
+  textAlign?: "start" | "center" | "end";
+};
+
+function hexChannels(hex: string) {
+  const raw = hex.trim().replace("#", "");
+  const full = raw.length === 3 ? raw.split("").map((char) => char + char).join("") : raw;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return "10, 37, 64";
+  const value = Number.parseInt(full, 16);
+  return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
+}
+
+function BannerFade({ overlay }: { overlay: BannerOverlaySettings }) {
+  const alpha = Math.min(100, Math.max(0, overlay.opacity)) / 100;
+  const reach = Math.min(100, Math.max(0, overlay.intensity));
+  const toward =
+    overlay.direction === "right"
+      ? "to left"
+      : overlay.direction === "top"
+        ? "to bottom"
+        : overlay.direction === "bottom"
+          ? "to top"
+          : "to right";
+  const channels = hexChannels(overlay.color);
+  const align = overlay.textAlign || "start";
+  const shiftX = align === "center" ? "-50%" : align === "end" ? "-100%" : "0";
+  return (
+    <>
+      <div
+        className="pointer-events-none absolute inset-0 z-[3]"
+        style={{
+          background: `linear-gradient(${toward}, rgba(${channels}, ${alpha}) 0%, rgba(${channels}, 0) ${reach}%)`,
+        }}
+      />
+      {overlay.text ? (
+        <p
+          className="pointer-events-none absolute z-[4] max-w-[68%] font-heading leading-tight"
+          style={{
+            left: `${Math.min(100, Math.max(0, overlay.textX ?? 8))}%`,
+            top: `${Math.min(100, Math.max(0, overlay.textY ?? 50))}%`,
+            transform: `translate(${shiftX}, -50%)`,
+            color: overlay.textColor || "#ffffff",
+            fontSize: `${Math.min(96, Math.max(12, overlay.textSize ?? 32))}px`,
+            textAlign: align === "end" ? "end" : align === "center" ? "center" : "start",
+          }}
+        >
+          {overlay.text}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 const SLIDE_MS = 520;
 const SWIPE_PX = 48;
 
@@ -51,6 +113,7 @@ export function BannerSlideshow({
   rounded,
   intervalMs,
   priority = false,
+  overlay,
 }: {
   items: GalleryItem[];
   height: number;
@@ -59,6 +122,7 @@ export function BannerSlideshow({
   rounded: boolean;
   intervalMs: number;
   priority?: boolean;
+  overlay?: BannerOverlaySettings;
 }) {
   const router = useRouter();
   const slides = items.filter((item) => item.src || item.srcMobile);
@@ -170,6 +234,7 @@ export function BannerSlideshow({
           </div>
         );
       })}
+      {overlay ? <BannerFade overlay={overlay} /> : null}
       <button
         type="button"
         aria-label={current.href ? "Open banner" : "Banner"}

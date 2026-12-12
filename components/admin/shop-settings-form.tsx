@@ -174,7 +174,7 @@ export function ShopSettingsForm({
           <span>
             <span className="block">Offer “Make it a Gift” at checkout</span>
             <span className="text-xs text-muted-foreground">
-              Per piece at checkout. Wrap, a message card, and no invoice in that box.
+              One fee for the whole box, however many pieces are inside. Wrap, a message card, and no invoice in the box.
             </span>
           </span>
           <input
@@ -186,7 +186,7 @@ export function ShopSettingsForm({
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-sm">
-            Gift fee per piece (EGP)
+            Gift fee (EGP)
             <input
               name="giftPrice"
               type="number"
