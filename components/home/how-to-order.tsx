@@ -21,7 +21,7 @@ export function HowToOrder({ section }: { section: SiteSection }) {
         {tiles.map((step, index) => (
           <div
             key={`${pick(step.title, locale)}-${index}`}
-            className="flex flex-col items-center rounded-[16px] bg-white p-8 shadow-sm"
+            className="flex flex-col items-center rounded-[16px] bg-white p-5 shadow-sm sm:p-8"
           >
             <div
               className={`mb-5 grid size-16 place-items-center rounded-[16px] font-heading text-[32px] font-bold ${

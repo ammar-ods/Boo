@@ -47,7 +47,7 @@ export function CartLines({
                     </p>
                   ) : null}
                   {item.printText ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-muted-foreground">
                       {t("printName")}: <span className="text-oxford">{item.printText}</span>
                     </p>
                   ) : null}

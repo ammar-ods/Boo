@@ -26,9 +26,9 @@ export function CatalogIntro({ query, collection }: { query?: string; collection
         <EditableCopy k="catalogTitle" />
       </Link>
       {heading ? (
-        <h1 className="mt-4 font-heading text-4xl tracking-tight text-oxford sm:text-5xl">{heading}</h1>
+        <h1 className="mt-4 font-heading text-3xl tracking-tight text-oxford sm:text-5xl">{heading}</h1>
       ) : (
-        <EditableCopy k="catalogTitle" as="h1" className="mt-4 block font-heading text-4xl tracking-tight text-oxford sm:text-5xl" />
+        <EditableCopy k="catalogTitle" as="h1" className="mt-4 block font-heading text-3xl tracking-tight text-oxford sm:text-5xl" />
       )}
       <EditableCopy k="catalogBody" as="p" className="mb-10 mt-3 block max-w-2xl text-muted-foreground" />
     </>

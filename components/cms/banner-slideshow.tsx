@@ -52,7 +52,7 @@ function BannerFade({ overlay }: { overlay: BannerOverlaySettings }) {
       />
       {overlay.text ? (
         <p
-          className="pointer-events-none absolute z-[4] max-w-[68%] font-heading leading-tight"
+          className="pointer-events-none absolute z-[4] cms-banner-overlay-text max-w-[88%] font-heading leading-tight sm:max-w-[68%]"
           style={{
             left: `${Math.min(100, Math.max(0, overlay.textX ?? 8))}%`,
             top: `${Math.min(100, Math.max(0, overlay.textY ?? 50))}%`,
@@ -208,10 +208,10 @@ export function BannerSlideshow({
   return (
     <div
       ref={rootRef}
-      className={`cms-banner-slideshow relative mx-auto overflow-hidden ${rounded ? "rounded-[20px] sm:rounded-[28px]" : ""}`}
+      className={`cms-banner-slideshow relative mx-auto overflow-hidden ${useRatio ? "is-ratio" : ""} ${rounded ? "rounded-[20px] sm:rounded-[28px]" : ""}`}
       style={{
         width: `${Math.min(100, Math.max(20, widthPct || 100))}%`,
-        aspectRatio: useRatio ? aspect : undefined,
+        ["--cms-banner-aspect" as string]: aspect || "5 / 2",
         height: useRatio ? undefined : `${Math.max(160, height || 360)}px`,
       }}
     >

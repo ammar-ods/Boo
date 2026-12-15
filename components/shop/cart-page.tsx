@@ -35,7 +35,7 @@ export function CartPage({ products, bundles = [] }: { products: Product[]; bund
     <>
     <EnsureCmsPage slug="cart" title={{ ar: "السلة", en: "Cart" }} />
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
-      <EditableCopy k="cart" as="h1" className="font-heading text-4xl text-oxford lg:text-5xl" />
+      <EditableCopy k="cart" as="h1" className="font-heading text-3xl text-oxford sm:text-4xl lg:text-5xl" />
       {items.length === 0 ? (
         <div className="mt-8 rounded-[20px] bg-white p-10 text-center ring-1 ring-oxford/8">
           <EditableCopy k="emptyCart" as="p" className="text-muted-foreground" />

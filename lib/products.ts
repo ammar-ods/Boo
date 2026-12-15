@@ -403,6 +403,16 @@ export function localizedDescription(product: Product, locale: string) {
   return locale === "ar" ? product.descriptionAr : product.description;
 }
 
+export function productStory(product: Product, locale: string) {
+  const story = localizedDescription(product, locale).trim();
+  if (!story) return "";
+  const points = (product.specPoints ?? [])
+    .map((point) => (locale === "ar" ? point.ar || point.en : point.en || point.ar).trim())
+    .filter(Boolean);
+  if (points.length && story === points.join("\n")) return "";
+  return story;
+}
+
 export function productSpecPoints(product: Product, locale: string) {
   if (product.specPoints?.length) {
     return product.specPoints

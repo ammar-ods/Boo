@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Suspense fallback={null}>
                 <SiteHeader />
               </Suspense>
-              <main className="flex flex-1 flex-col pb-16 md:pb-0">{children}</main>
+              <main className="flex flex-1 flex-col pb-28 md:pb-0">{children}</main>
               <SiteFooter />
               <PromoPopup />
               <WhatsAppBubble />

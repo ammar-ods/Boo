@@ -402,7 +402,7 @@ export function CheckoutForm({
       <EditableCopy
         k="checkout"
         as="h1"
-        className={`font-heading text-oxford ${embedded ? "mt-1 text-3xl" : "text-4xl lg:text-5xl"}`}
+        className={`font-heading text-oxford ${embedded ? "mt-1 text-2xl sm:text-3xl" : "text-3xl sm:text-4xl lg:text-5xl"}`}
       />
       <div className="mt-4">
         <FreeShippingMeter amount={breakdown.subtotal - breakdown.discount} />

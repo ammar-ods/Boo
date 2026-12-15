@@ -190,8 +190,8 @@ async function productFromForm(formData: FormData, existing?: Product): Promise<
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 300),
-    description: String(formData.get("description") || ""),
-    descriptionAr: String(formData.get("descriptionAr") || existing?.descriptionAr || ""),
+    description: String(formData.get("description") || "").slice(0, 2000),
+    descriptionAr: String(formData.get("descriptionAr") || "").slice(0, 2000),
     specPoints: parseSpecPoints(formData),
     is_laser_cut: formData.get("is_laser_cut") === "on",
     materials: choices.length ? choices : ["Standard"],

@@ -249,8 +249,8 @@ export function ProductCard({
       </Link>
       <button
         type="button"
-        className={`mt-2 flex w-full items-center justify-center gap-1.5 bg-cream font-semibold text-foreground transition-all group-hover:bg-foreground group-hover:text-background ${
-          compact ? "rounded-[10px] px-2 py-1.5 text-[11px] sm:text-xs" : "mt-3 rounded-[12px] px-4 py-2.5 text-sm"
+        className={`mt-2 flex w-full flex-wrap items-center justify-center gap-1.5 bg-cream px-2 py-2 text-center font-semibold leading-tight text-foreground transition-all group-hover:bg-foreground group-hover:text-background ${
+          compact ? "rounded-[10px] text-[11px] sm:text-xs" : "mt-3 rounded-[12px] px-3 py-2.5 text-xs sm:text-sm"
         }`}
         onClick={onPlus}
       >

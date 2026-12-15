@@ -172,6 +172,26 @@ html.locale-fading body {
   transform: translate3d(-100%, 0, 0);
 }
 
+.cms-banner-slideshow.is-ratio {
+  aspect-ratio: 16 / 9;
+}
+
+.cms-banner-overlay-text {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .cms-banner-slideshow.is-ratio {
+    aspect-ratio: var(--cms-banner-aspect, 5 / 2);
+  }
+}
+
+@media (max-width: 639px) {
+  .cms-banner-overlay-text {
+    font-size: clamp(18px, 5.5vw, 30px) !important;
+  }
+}
+
 .cms-banner-slide-in {
   animation: banner-slide-in 520ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }

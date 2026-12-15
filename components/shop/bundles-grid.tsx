@@ -24,7 +24,7 @@ export function BundlesGrid({
     <div className={hideIntro ? "" : "mx-auto w-full max-w-6xl px-5 py-12 sm:px-8"}>
       {hideIntro ? null : (
         <>
-          <EditableCopy k="bundlesTitle" as="h1" className="font-heading text-5xl text-oxford" />
+          <EditableCopy k="bundlesTitle" as="h1" className="font-heading text-3xl text-oxford sm:text-5xl" />
           <EditableCopy k="bundlesBody" as="p" className="mt-3 block max-w-xl text-muted-foreground" />
         </>
       )}

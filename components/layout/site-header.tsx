@@ -86,7 +86,7 @@ export function SiteHeader() {
       </div>
     ) : null}
     <header className="sticky top-0 z-40 overflow-visible">
-      <div className="bg-oxford text-white/90 dark:bg-[#111820] dark:text-foreground/90" style={{ fontSize: "var(--announce-font-size, 12px)" }}>
+      <div className="bg-oxford text-white/90 dark:bg-[#111820] dark:text-foreground/90" style={{ fontSize: "clamp(11px, var(--announce-font-size, 12px), 16px)" }}>
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-1 px-4 py-2 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3 lg:px-12">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />

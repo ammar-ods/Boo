@@ -186,7 +186,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
                 </div>
               ) : null}
             </div>
-            <span className="font-heading text-[18px] font-bold leading-7 text-oxford transition-colors group-hover:text-[#C59B27]">
+            <span className="font-heading text-balance break-words text-base font-bold leading-snug text-oxford transition-colors group-hover:text-[#C59B27] sm:text-[18px] sm:leading-7">
               {pick(title, locale)}
             </span>
             {editing ? (

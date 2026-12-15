@@ -64,7 +64,7 @@ export function GiftSetsBanner({
       style={{
         paddingTop: Math.max(12, Math.round(padTop * 0.65)),
         paddingBottom: Math.max(12, Math.round(padBottom * 0.65)),
-        paddingInline: padInline,
+        paddingInline: `clamp(16px, 4vw, ${padInline}px)`,
       }}
     >
       <div className="pointer-events-none absolute -top-24 -start-24 size-80 rounded-full bg-[#C59B27]/15 blur-3xl" />
@@ -80,7 +80,7 @@ export function GiftSetsBanner({
           {title ? (
             <h2
               className="mb-4 font-heading font-bold tracking-tight"
-              style={{ fontSize, lineHeight: 1.2 }}
+              style={{ fontSize: `clamp(22px, 6vw, ${fontSize}px)`, lineHeight: 1.25 }}
             >
               {title}
             </h2>

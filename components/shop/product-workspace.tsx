@@ -22,6 +22,7 @@ import {
   productAllowsText,
   productAsksDimensions,
   productSpecPoints,
+  productStory,
   sellingPrice,
   type Product,
 } from "@/lib/products";
@@ -127,6 +128,9 @@ export function ProductWorkspace({ product }: { product: Product }) {
         </p>
         <h1 className="mt-1 font-heading text-3xl leading-tight text-oxford sm:text-4xl">{localizedName(product, locale)}</h1>
         <PriceTag product={product} size="lg" className="mt-2" />
+        {productStory(product, locale) ? (
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{productStory(product, locale)}</p>
+        ) : null}
         {productSpecPoints(product, locale).length ? (
           <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
             {productSpecPoints(product, locale).map((point) => (
@@ -227,12 +231,13 @@ export function ProductWorkspace({ product }: { product: Product }) {
             {allowText ? (
               <label className="mt-5 block">
                 <span className="text-sm font-medium">{t("printName")}</span>
-                <input
+                <textarea
                   value={printText}
                   maxLength={FORM_LIMITS.print}
+                  rows={5}
                   onChange={(event) => setPrintText(event.target.value)}
                   placeholder={t("printNameHint")}
-                  className="mt-2 h-11 w-full rounded-full border border-oxford/12 bg-white px-4 text-sm text-oxford"
+                  className="mt-2 min-h-32 w-full resize-y rounded-2xl border border-oxford/12 bg-white px-4 py-3 text-sm leading-relaxed text-oxford"
                 />
               </label>
             ) : null}

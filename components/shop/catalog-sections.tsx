@@ -14,7 +14,7 @@ export function CatalogSections() {
   return (
     <div>
       <p className="inline-flex rounded-full bg-chip px-3 py-1 text-xs font-medium text-oxford">Boo</p>
-      <EditableCopy k="catalogTitle" as="h1" className="mt-4 block font-heading text-5xl text-oxford" />
+      <EditableCopy k="catalogTitle" as="h1" className="mt-4 block font-heading text-3xl text-oxford sm:text-5xl" />
       <EditableCopy k="catalogBody" as="p" className="mb-8 mt-2 block max-w-2xl text-muted-foreground" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((section) => (

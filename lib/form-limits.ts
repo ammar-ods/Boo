@@ -5,7 +5,7 @@ export const FORM_LIMITS = {
   address: 200,
   notes: 1000,
   promo: 40,
-  print: 80,
+  print: 500,
   dimension: 16,
   text: 200,
 } as const;

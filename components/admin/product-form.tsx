@@ -72,6 +72,33 @@ export function ProductForm({
             <Field label="Tagline · English" name="tagline" defaultValue={product?.tagline} />
             <Field label="Tagline · عربي" name="taglineAr" defaultValue={product?.taglineAr} dir="rtl" />
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-sm">
+              <Label htmlFor="description">Description · English</Label>
+              <textarea
+                id="description"
+                name="description"
+                rows={5}
+                maxLength={2000}
+                defaultValue={product?.description ?? ""}
+                placeholder="A short paragraph about this piece."
+                className="w-full rounded-2xl border border-input bg-white px-4 py-3 text-sm"
+              />
+            </label>
+            <label className="block space-y-1.5 text-sm">
+              <Label htmlFor="descriptionAr">Description · عربي</Label>
+              <textarea
+                id="descriptionAr"
+                name="descriptionAr"
+                dir="rtl"
+                rows={5}
+                maxLength={2000}
+                defaultValue={product?.descriptionAr ?? ""}
+                placeholder="فقرة عن المنتج."
+                className="w-full rounded-2xl border border-input bg-white px-4 py-3 text-sm"
+              />
+            </label>
+          </div>
           <label className="block space-y-1.5 text-sm">
             <Label htmlFor="keywords">Keywords</Label>
             <textarea
@@ -559,8 +586,6 @@ function SpecPointsEditor({ product }: { product?: Product }) {
       >
         Add point
       </button>
-      <input type="hidden" name="description" value={rows.map((row) => row.en).filter(Boolean).join("\n")} />
-      <input type="hidden" name="descriptionAr" value={rows.map((row) => row.ar).filter(Boolean).join("\n")} />
     </div>
   );
 }
