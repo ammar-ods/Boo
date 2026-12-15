@@ -105,7 +105,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
       style={{
         ["--shop-cards" as string]: String(columns),
         ["--shop-cards-mobile" as string]: String(columnsMobile),
-        paddingInline: pad,
+        ["--shop-cards-pad" as string]: `${pad}px`,
       }}
     >
       {sections.map((section, index) => {
@@ -113,7 +113,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
         const title = page?.title ?? section.label;
         const Icon = iconFor(section.id, index);
         const gold = index % 2 === 0;
-        const cardClass = `group relative flex w-full min-w-0 flex-col items-center rounded-[16px] bg-white p-4 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
+        const cardClass = `group relative flex w-full min-w-0 flex-col items-center rounded-[16px] bg-white px-2 py-3 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
           section.visible === false ? "opacity-50" : ""
         }`;
         const body = (
@@ -122,23 +122,23 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
               {editing ? (
                 <button
                   type="button"
-                  className={`grid size-16 place-items-center rounded-full transition-colors ${
+                  className={`grid size-12 place-items-center rounded-full transition-colors sm:size-16 ${
                     gold ? "bg-[#FBF5E6] text-[#C59B27]" : "bg-cream text-foreground"
                   }`}
                   aria-label={locale === "ar" ? "اختر أيقونة" : "Choose icon"}
                   onClick={() => setIconForId((current) => (current === section.id ? null : section.id))}
                 >
-                  <SectionGlyph icon={section.icon} fallback={Icon} />
+                  <SectionGlyph icon={section.icon} fallback={Icon} className="size-5 sm:size-7" />
                 </button>
               ) : (
                 <div
-                  className={`grid size-16 place-items-center rounded-full transition-colors ${
+                  className={`grid size-12 place-items-center rounded-full transition-colors sm:size-16 ${
                     gold
                       ? "bg-[#FBF5E6] text-[#C59B27] group-hover:bg-[#C59B27] group-hover:text-white dark:bg-[#C59B27]/15"
                       : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
                   }`}
                 >
-                  <SectionGlyph icon={section.icon} fallback={Icon} />
+                  <SectionGlyph icon={section.icon} fallback={Icon} className="size-5 sm:size-7" />
                 </div>
               )}
               {editing && iconForId === section.id ? (
@@ -186,7 +186,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
                 </div>
               ) : null}
             </div>
-            <span className="font-heading text-balance break-words text-base font-bold leading-snug text-oxford transition-colors group-hover:text-[#C59B27] sm:text-[18px] sm:leading-7">
+            <span className="w-full px-1.5 font-heading text-balance break-words text-[13px] font-bold leading-tight text-oxford transition-colors group-hover:text-[#C59B27] sm:px-0 sm:text-[18px] sm:leading-7">
               {pick(title, locale)}
             </span>
             {editing ? (

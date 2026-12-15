@@ -17,14 +17,14 @@ export default async function CatalogPage({
 
   if (showSections) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:px-12">
+      <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-8 sm:py-16 lg:px-12">
         <CatalogSections />
       </div>
     );
   }
 
   return (
-    <div className="py-16">
+    <div className="py-4 sm:py-16">
       <ShopRail activeId={collection || (q ? undefined : "all")}>
         <CatalogIntro query={q} collection={collection} />
         <div className="mt-8">

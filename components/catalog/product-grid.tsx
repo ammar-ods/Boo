@@ -109,7 +109,7 @@ export function ProductGrid({
       className={
         layout === "list"
           ? "grid gap-4"
-          : "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8"
+          : "grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4 lg:gap-8"
       }
     >
       {visible.map((product) => (
@@ -119,6 +119,7 @@ export function ProductGrid({
           layout={layout}
           cardRounded={cardRounded}
           thumbRounded={thumbRounded}
+          denseMobile={!compact}
         />
       ))}
     </div>

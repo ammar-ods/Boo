@@ -87,13 +87,13 @@ export function SiteHeader() {
     ) : null}
     <header className="sticky top-0 z-40 overflow-visible">
       <div className="bg-oxford text-white/90 dark:bg-[#111820] dark:text-foreground/90" style={{ fontSize: "clamp(11px, var(--announce-font-size, 12px), 16px)" }}>
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-1 px-4 py-2 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3 lg:px-12">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-1.5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3 lg:px-12 lg:py-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <ThemeToggle />
-            <div className="inline-flex items-center rounded-full border border-white/20 bg-white/10 p-0.5 text-[12px] font-medium backdrop-blur-sm dark:border-foreground/20 dark:bg-foreground/8">
+            <div className="inline-flex items-center rounded-full border border-white/20 bg-white/10 p-0.5 text-[11px] font-medium backdrop-blur-sm lg:text-[12px] dark:border-foreground/20 dark:bg-foreground/8">
               <button
                 type="button"
-                className={`rounded-full px-2.5 py-0.5 leading-tight ${
+                className={`rounded-full px-2 py-0.5 leading-tight lg:px-2.5 ${
                   locale === "ar"
                     ? "bg-white font-bold text-oxford shadow-sm dark:bg-foreground dark:text-background"
                     : "text-white/70 hover:text-white dark:text-foreground/55 dark:hover:text-foreground"
@@ -121,7 +121,7 @@ export function SiteHeader() {
                   href={chatHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-w-0 items-center gap-1 text-white transition-colors hover:text-[#25D366] dark:text-foreground"
+                  className="hidden min-w-0 items-center gap-1 text-white transition-colors hover:text-[#25D366] lg:flex dark:text-foreground"
                 >
                   <MessageCircle className="size-4 shrink-0" />
                   <span className="hidden truncate lg:inline">
@@ -134,7 +134,7 @@ export function SiteHeader() {
           {site.chrome.showAnnouncement ? (
             <EditableLoc
               as="p"
-              className="min-w-0 text-balance text-center leading-snug lg:truncate"
+              className="min-w-0 flex-1 truncate text-end text-[11px] leading-none sm:text-[12px] lg:text-center lg:text-[length:inherit]"
               value={site.chrome.announcement}
               fallback={t("freeShip")}
               onChange={(announcement) => setChrome({ announcement })}

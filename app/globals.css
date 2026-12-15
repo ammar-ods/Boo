@@ -173,17 +173,11 @@ html.locale-fading body {
 }
 
 .cms-banner-slideshow.is-ratio {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--cms-banner-aspect, 5 / 2);
 }
 
 .cms-banner-overlay-text {
   overflow-wrap: anywhere;
-}
-
-@media (min-width: 640px) {
-  .cms-banner-slideshow.is-ratio {
-    aspect-ratio: var(--cms-banner-aspect, 5 / 2);
-  }
 }
 
 @media (max-width: 639px) {
@@ -292,12 +286,15 @@ html.locale-fading body {
 
 .shop-section-cards {
   display: grid;
-  gap: 1rem;
+  gap: 0.65rem;
+  padding-inline: 12px;
   grid-template-columns: repeat(var(--shop-cards-mobile, 2), minmax(0, 1fr));
 }
 
 @media (min-width: 640px) {
   .shop-section-cards {
+    gap: 1rem;
+    padding-inline: var(--shop-cards-pad, 12px);
     grid-template-columns: repeat(var(--shop-cards, 4), minmax(0, 1fr));
   }
 }
