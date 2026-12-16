@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import { EditableCopy } from "@/components/cms/editable-copy";
 import { BackChevron } from "@/components/ui/back-chevron";
 import { toast } from "sonner";
@@ -115,21 +115,30 @@ export function ProductWorkspace({ product }: { product: Product }) {
     }
   }
 
+  const photos = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
+
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-10">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10">
       <Link href="/catalog" className="inline-flex min-h-11 items-center gap-1 text-sm text-oxford lg:col-span-2">
         <BackChevron />
         <EditableCopy k="catalogTitle" />
       </Link>
-      <div className={`order-1 min-w-0 lg:col-start-2 lg:row-start-2 ${step === "checkout" ? "lg:hidden" : ""}`}>
+      <div className={`min-w-0 lg:col-span-2 ${step === "checkout" ? "lg:hidden" : ""}`}>
         <p className="text-xs font-medium text-oxford/60">
           {pick(site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category))?.label, locale) ||
             localizedChoice(product.category, locale)}
         </p>
         <h1 className="mt-1 font-heading text-3xl leading-tight text-oxford sm:text-4xl">{localizedName(product, locale)}</h1>
-        <PriceTag product={product} size="lg" className="mt-2" />
+      </div>
+      <div className={`min-w-0 ${step === "checkout" ? "hidden" : ""}`}>
+        <ProductPhotoGallery
+          key={material || colors[0]}
+          images={photos}
+          name={localizedName(product, locale)}
+          product={product}
+        />
         {productStory(product, locale) ? (
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{productStory(product, locale)}</p>
+          <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{productStory(product, locale)}</p>
         ) : null}
         {productSpecPoints(product, locale).length ? (
           <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
@@ -139,19 +148,10 @@ export function ProductWorkspace({ product }: { product: Product }) {
           </ul>
         ) : null}
       </div>
-      <div className="order-2 min-w-0 lg:col-start-1 lg:row-start-2 lg:row-span-2">
-        <ProductPhotoGallery
-          key={material || colors[0]}
-          images={gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean)}
-          name={localizedName(product, locale)}
-        />
-      </div>
 
       <aside
         ref={detailsRef}
-        className={`order-3 scroll-mt-28 surface-card p-4 sm:p-6 lg:col-start-2 ${
-          step === "checkout" ? "lg:row-start-2 lg:row-span-2" : "lg:row-start-3"
-        }`}
+        className={`scroll-mt-28 surface-card p-4 sm:p-6 ${step === "checkout" ? "lg:col-span-2" : ""}`}
       >
         {step === "checkout" ? (
           <div key="checkout" className="panel-swap-in">
@@ -312,11 +312,30 @@ export function ProductWorkspace({ product }: { product: Product }) {
   );
 }
 
-function ProductPhotoGallery({ images, name }: { images: string[]; name: string }) {
-  const [active, setActive] = useState(0);
-  const current = images[active] || images[0];
+const PHOTO_SLIDE_MS = 520;
 
-  if (!current) {
+function ProductPhotoGallery({ images, name, product }: { images: string[]; name: string; product: Product }) {
+  const [active, setActive] = useState(0);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (leaving == null) return;
+    const timer = window.setTimeout(() => setLeaving(null), PHOTO_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  function goTo(index: number, direction: 1 | -1) {
+    if (images.length < 2 || leaving != null) return;
+    const next = (index + images.length) % images.length;
+    if (next === active) return;
+    setDir(direction);
+    setLeaving(active);
+    setActive(next);
+  }
+
+  if (!images.length) {
     return (
       <div className="grid aspect-square place-items-center rounded-[1.8rem] bg-chip text-sm text-muted-foreground">
         Photos coming soon
@@ -324,28 +343,87 @@ function ProductPhotoGallery({ images, name }: { images: string[]; name: string 
     );
   }
 
+  const nextIndex = (active + 1) % images.length;
+  const prevIndex = (active - 1 + images.length) % images.length;
+  const enterClass = dir === 1 ? "cms-banner-slide-in" : "cms-banner-slide-in-prev";
+  const exitClass = dir === 1 ? "cms-banner-slide-out" : "cms-banner-slide-out-prev";
+  const arrowClass =
+    "absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/85 opacity-75 transition hover:bg-black/25 hover:opacity-100";
+
   return (
     <div className="space-y-3">
-      <div className="relative aspect-square overflow-hidden rounded-[1.8rem] bg-chip">
-        <Image src={current} alt={name} fill className="object-contain" sizes="(min-width: 1024px) 32rem, 100vw" priority />
-      </div>
-      {images.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {images.map((src, index) => (
-            <button
+      <div
+        className="relative aspect-square touch-pan-y overflow-hidden rounded-[1.8rem] bg-chip"
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse" && event.button !== 0) return;
+          pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={(event) => {
+          const start = pointer.current;
+          pointer.current = null;
+          if (!start || start.id !== event.pointerId || images.length < 2) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+          goTo(active + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+        }}
+        onPointerCancel={() => {
+          pointer.current = null;
+        }}
+      >
+        {images.map((src, index) => {
+          const isActive = index === active;
+          const isLeaving = leaving === index;
+          const isNext = images.length > 1 && index === nextIndex && !isActive && !isLeaving;
+          const isPrev = images.length > 1 && index === prevIndex && !isActive && !isLeaving && !isNext;
+          if (!isActive && !isLeaving && !isNext && !isPrev) return null;
+          const motion = isLeaving ? exitClass : isActive && leaving != null ? enterClass : "";
+          const parked = isNext ? "cms-banner-slide-parked-next" : isPrev ? "cms-banner-slide-parked-prev" : "";
+          return (
+            <Image
               key={`${src}-${index}`}
-              type="button"
-              onClick={() => setActive(index)}
-              className={`relative size-16 shrink-0 overflow-hidden rounded-2xl bg-chip ring-2 transition ${
-                active === index ? "ring-oxford" : "ring-transparent hover:ring-oxford/30"
-              }`}
-              aria-label={`${name} ${index + 1}`}
-            >
-              <Image src={src} alt="" fill className="object-cover" sizes="64px" />
+              src={src}
+              alt={isActive ? name : ""}
+              fill
+              priority={index === 0}
+              className={`object-contain ${isActive ? "z-[1]" : "z-0"} ${motion} ${parked}`}
+              sizes="(min-width: 1024px) 36rem, 100vw"
+            />
+          );
+        })}
+        {images.length > 1 ? (
+          <>
+            <button type="button" aria-label="Previous photo" className={`${arrowClass} start-2`} onClick={() => goTo(active - 1, -1)}>
+              <ChevronLeft className="size-5 stroke-[1.75] rtl:rotate-180" />
             </button>
-          ))}
+            <button type="button" aria-label="Next photo" className={`${arrowClass} end-2`} onClick={() => goTo(active + 1, 1)}>
+              <ChevronRight className="size-5 stroke-[1.75] rtl:rotate-180" />
+            </button>
+          </>
+        ) : null}
+      </div>
+      <div dir="ltr" className="flex items-center justify-between gap-3">
+        <div className="shrink-0 rounded-2xl bg-[#FBF5E6] px-3 py-2">
+          <PriceTag product={product} size="lg" />
         </div>
-      ) : null}
+        {images.length > 1 ? (
+          <div className="flex min-w-0 flex-1 justify-end gap-2 overflow-x-auto pb-1">
+            {images.map((src, index) => (
+              <button
+                key={`${src}-${index}`}
+                type="button"
+                onClick={() => goTo(index, index >= active ? 1 : -1)}
+                className={`relative size-12 shrink-0 overflow-hidden rounded-full bg-chip ring-2 transition ${
+                  active === index ? "ring-oxford" : "ring-transparent hover:ring-oxford/30"
+                }`}
+                aria-label={`${name} ${index + 1}`}
+              >
+                <Image src={src} alt="" fill className="object-cover" sizes="48px" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

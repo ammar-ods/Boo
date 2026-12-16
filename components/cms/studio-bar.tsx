@@ -799,18 +799,19 @@ function Toggle({
   );
 }
 
-function emptyLink(labelAr = "رابط جديد", labelEn = "New link"): NavLink {
+function linkForPage(page: { slug: string; title: NavLink["label"] }): NavLink {
   return {
     id: `link-${Math.random().toString(36).slice(2, 7)}`,
-    href: "/catalog",
-    label: loc(labelAr, labelEn),
+    href: cmsPagePath(page.slug),
+    label: page.title,
     visible: true,
     clickable: true,
   };
 }
 
 function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: NavLink[]) => void }) {
-  const { addPage } = useEdit();
+  const { site } = useEdit();
+  const pages = site.pages ?? [];
   function patch(index: number, next: Partial<NavLink>) {
     onChange(
       links.map((link, i) =>
@@ -828,7 +829,13 @@ function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: Na
         <button
           type="button"
           className="h-8 rounded-full bg-cream px-3 text-sm font-semibold text-oxford"
-          onClick={() => addPage({ titleEn: "New page", titleAr: "صفحة جديدة", addToNav: true })}
+          disabled={!pages.length}
+          onClick={() => {
+            const used = new Set(links.map((link) => normalizeNavHref(link.href)));
+            const page = pages.find((item) => !used.has(normalizeNavHref(cmsPagePath(item.slug)))) ?? pages[0];
+            if (!page) return;
+            onChange([...links, linkForPage(page)]);
+          }}
         >
           + Link
         </button>
@@ -847,9 +854,12 @@ function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: Na
                 <button
                   type="button"
                   className="text-xs font-semibold text-oxford"
-                  onClick={() =>
-                    patch(index, { children: [...(link.children ?? []), emptyLink("قسم", "Subsection")] })
-                  }
+                  disabled={!pages.length}
+                  onClick={() => {
+                    const page = pages[0];
+                    if (!page) return;
+                    patch(index, { children: [...(link.children ?? []), linkForPage(page)] });
+                  }}
                 >
                   + Subsection
                 </button>
@@ -892,6 +902,9 @@ function NavLinkFields({
   onPatch: (next: Partial<NavLink>) => void;
   onDelete: () => void;
 }) {
+  const { site } = useEdit();
+  const pages = site.pages ?? [];
+  const known = pages.some((page) => normalizeNavHref(cmsPagePath(page.slug)) === normalizeNavHref(link.href));
   return (
     <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
       <input
@@ -907,14 +920,23 @@ function NavLinkFields({
         placeholder="English"
         onChange={(event) => onPatch({ label: { ...link.label, en: event.target.value } })}
       />
-      <input
+      <select
         className="h-9 rounded-xl border border-oxford/12 bg-white px-2.5 text-sm disabled:opacity-40"
         value={link.href}
-        placeholder="/p/about"
-        disabled={link.clickable === false}
-        onChange={(event) => onPatch({ href: event.target.value })}
-        onBlur={(event) => onPatch({ href: normalizeNavHref(event.target.value) })}
-      />
+        disabled={link.clickable === false || !pages.length}
+        onChange={(event) => {
+          const href = event.target.value;
+          const page = pages.find((item) => cmsPagePath(item.slug) === href);
+          onPatch(page ? { href, label: page.title } : { href });
+        }}
+      >
+        {!known && link.href ? <option value={link.href}>{link.href}</option> : null}
+        {pages.map((page) => (
+          <option key={page.id} value={cmsPagePath(page.slug)}>
+            {page.title.en || page.title.ar || page.slug}
+          </option>
+        ))}
+      </select>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1 text-xs">
           <input

@@ -45,8 +45,6 @@ function CardPhotos({
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
-  const src = images[Math.min(index, Math.max(0, images.length - 1))] || "";
-  const previous = leaving == null ? "" : images[leaving] || "";
 
   useEffect(() => {
     if (leaving == null) return;
@@ -65,30 +63,40 @@ function CardPhotos({
 
   const enterClass = dir === 1 ? "cms-banner-slide-in" : "cms-banner-slide-in-prev";
   const exitClass = dir === 1 ? "cms-banner-slide-out" : "cms-banner-slide-out-prev";
+  const nextIndex = images.length ? (index + 1) % images.length : 0;
+  const prevIndex = images.length ? (index - 1 + images.length) % images.length : 0;
   const arrowClass =
-    "pointer-events-auto absolute top-1/2 z-10 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/75 opacity-60 transition hover:bg-black/25 hover:opacity-100";
+    "pointer-events-auto absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/80 opacity-70 transition hover:bg-black/25 hover:opacity-100";
 
   return (
     <div className={`pointer-events-none relative z-[2] overflow-hidden ${frameClass}`}>
-      {previous ? (
-        <Image key={`leave-${previous}`} src={previous} alt="" fill className={`object-cover ${exitClass}`} />
-      ) : null}
-      {src ? (
-        <Image
-          key={src}
-          src={src}
-          alt={alt}
-          fill
-          className={`object-cover ${leaving != null ? enterClass : "transition duration-500 group-hover:scale-105"}`}
-        />
-      ) : null}
+      {images.map((photo, photoIndex) => {
+        const isActive = photoIndex === index;
+        const isLeaving = leaving === photoIndex;
+        const isNext = images.length > 1 && photoIndex === nextIndex && !isActive && !isLeaving;
+        const isPrev = images.length > 1 && photoIndex === prevIndex && !isActive && !isLeaving && !isNext;
+        if (!photo || (!isActive && !isLeaving && !isNext && !isPrev)) return null;
+        const motion = isLeaving ? exitClass : isActive && leaving != null ? enterClass : "";
+        const parked = isNext ? "cms-banner-slide-parked-next" : isPrev ? "cms-banner-slide-parked-prev" : "";
+        return (
+          <Image
+            key={`${photo}-${photoIndex}`}
+            src={photo}
+            alt={isActive ? alt : ""}
+            fill
+            className={`object-cover ${isActive ? "z-[1]" : "z-0"} ${motion} ${parked} ${
+              isActive && leaving == null ? "transition duration-500 group-hover:scale-105" : ""
+            }`}
+          />
+        );
+      })}
       {images.length > 1 ? (
         <>
           <button type="button" aria-label="Previous photo" className={`${arrowClass} start-1`} onClick={(event) => step(event, -1)}>
-            <ChevronLeft className="size-3 stroke-[1.5] rtl:rotate-180" />
+            <ChevronLeft className="size-4 stroke-[1.75] rtl:rotate-180" />
           </button>
           <button type="button" aria-label="Next photo" className={`${arrowClass} end-1`} onClick={(event) => step(event, 1)}>
-            <ChevronRight className="size-3 stroke-[1.5] rtl:rotate-180" />
+            <ChevronRight className="size-4 stroke-[1.75] rtl:rotate-180" />
           </button>
         </>
       ) : null}
