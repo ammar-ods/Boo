@@ -69,7 +69,7 @@ export function SectionGlyph({
   if (isCustomSectionIcon(icon)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={icon} alt="" className={`${className} object-contain`} />
+      <img src={icon} alt="" className={`${className} object-cover`} />
     );
   }
   const named = SECTION_ICONS.find((item) => item.id === icon);

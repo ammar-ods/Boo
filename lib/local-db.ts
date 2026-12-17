@@ -80,6 +80,7 @@ type SafeZonePayload = Product["safe_zone_bounds"] & {
   allowImage?: boolean;
   allowText?: boolean;
   askDimensions?: boolean;
+  readyToShip?: boolean;
   specPoints?: { ar?: string; en?: string }[];
   optionLabel?: { ar?: string; en?: string };
   optionChoices?: string[];
@@ -244,6 +245,7 @@ function rowToProduct(row: Record<string, unknown>): Product {
     allowImage: bounds.allowImage !== false,
     allowText: bounds.allowText !== false,
     askDimensions: Boolean(bounds.askDimensions),
+    readyToShip: Boolean(bounds.readyToShip),
   };
 }
 
@@ -283,6 +285,7 @@ function productToRow(product: Product) {
     allowImage: product.allowImage !== false,
     allowText: product.allowText !== false,
     askDimensions: Boolean(product.askDimensions),
+    readyToShip: Boolean(product.readyToShip),
   };
 
   return {

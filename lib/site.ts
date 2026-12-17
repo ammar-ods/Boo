@@ -25,7 +25,8 @@ export type SectionStyle = {
   paddingY?: number;
   paddingTop?: number;
   paddingBottom?: number;
-  align?: "start" | "center";
+  align?: "start" | "center" | "end";
+  titleX?: number;
   imageHeight?: number;
   imagePlacement?: ImagePlacement;
   imageWidth?: number;
@@ -326,6 +327,7 @@ export type Commerce = {
   expressEnabled?: boolean;
   expressPrice?: number;
   expressLabel: Localized;
+  expressHint?: Localized;
   giftEnabled?: boolean;
   giftPrice?: number;
   giftLabel: Localized;
@@ -1493,6 +1495,9 @@ function migrateCommerce(raw: Partial<Commerce> | undefined): Commerce {
     expressLabel:
       fillLoc(asLoc(src.expressLabel, DEFAULT_COMMERCE.expressLabel.ar), DEFAULT_COMMERCE.expressLabel) ??
       DEFAULT_COMMERCE.expressLabel,
+    expressHint:
+      fillLoc(asLoc(src.expressHint, DEFAULT_COMMERCE_COPY.expressHint.ar), DEFAULT_COMMERCE_COPY.expressHint) ??
+      DEFAULT_COMMERCE_COPY.expressHint,
     giftEnabled: src.giftEnabled !== false,
     giftPrice: Math.max(0, Number(src.giftPrice ?? DEFAULT_COMMERCE.giftPrice) || 0),
     giftLabel:
@@ -1534,11 +1539,10 @@ function fillLoc(current: Localized | undefined, fallback: Localized | undefined
   if (!current) return fallback;
   const ar = current.ar ?? "";
   const en = current.en ?? "";
+  if (!ar.trim() && !en.trim()) return { ar: "", en: "" };
   if (en && !looksArabic(en)) return { ar: ar || fallback?.ar || "", en };
-  if (looksArabic(ar) && fallback?.en && (!en || looksArabic(en))) {
-    return { ar, en: fallback.en };
-  }
-  if (ar || en) return { ar: ar || fallback?.ar || "", en: en || fallback?.en || ar };
+  if (looksArabic(en) && fallback?.en) return { ar: ar || fallback?.ar || "", en: fallback.en };
+  if (ar || en) return { ar, en };
   return fallback;
 }
 

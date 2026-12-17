@@ -324,7 +324,12 @@ export function CheckoutForm({
               fallback={t("expressOrder")}
               onChange={(expressLabel) => setCommerce({ expressLabel })}
             />
-            <EditableCopy k="expressHint" as="span" className="text-xs text-muted-foreground" />
+            <EditableLoc
+              className="mt-0.5 block text-xs text-muted-foreground"
+              value={site.commerce.expressHint}
+              fallback={t("expressHint")}
+              onChange={(expressHint) => setCommerce({ expressHint })}
+            />
           </span>
           <span className="flex items-center gap-2">
             <span className="text-xs font-semibold text-oxford">{formatPrice(site.commerce.expressPrice ?? 0)}</span>

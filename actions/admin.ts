@@ -144,6 +144,10 @@ export async function saveShopSettings(formData: FormData) {
         ar: String(formData.get("expressLabelAr") ?? site.commerce.expressLabel?.ar ?? "طلب سريع"),
         en: String(formData.get("expressLabelEn") ?? site.commerce.expressLabel?.en ?? "Express order"),
       },
+      expressHint: {
+        ar: String(formData.get("expressHintAr") ?? site.commerce.expressHint?.ar ?? "").slice(0, 300),
+        en: String(formData.get("expressHintEn") ?? site.commerce.expressHint?.en ?? "").slice(0, 300),
+      },
       giftEnabled: formData.get("giftEnabled") === "on",
       giftPrice: Math.max(0, Number(formData.get("giftPrice") || 0)),
       giftLabel: {

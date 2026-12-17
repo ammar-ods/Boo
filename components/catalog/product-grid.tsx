@@ -71,7 +71,6 @@ export function ProductGrid({
   const { t, locale } = useI18n();
   const { site, editing } = useEdit();
   const [sort, setSort] = useState<"featured" | "name" | "price-asc">("featured");
-  const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [page, setPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
   const [pageFilter, setPageFilter] = useState(collection && collection !== "all" ? collection : "all");
@@ -106,7 +105,7 @@ export function ProductGrid({
           .includes(needle),
       );
     }
-    if (inStock) next = next.filter((product) => !product.archived);
+    if (inStock) next = next.filter((product) => product.readyToShip);
     if (sort === "name") {
       next = [...next].sort((a, b) => a.name.localeCompare(b.name));
     }
@@ -145,20 +144,14 @@ export function ProductGrid({
 
   const grid = (
     <div
-      className={
-        layout === "list"
-          ? "grid gap-4"
-          : arranged
-            ? arranged.className
-            : "grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4 lg:gap-8"
-      }
-      style={layout === "list" ? undefined : arranged?.style}
+      className={arranged ? arranged.className : "grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4 lg:gap-8"}
+      style={arranged?.style}
     >
       {visible.map((product) => (
         <ProductCard
           key={product.slug}
           product={product}
-          layout={layout}
+          layout="grid"
           cardRounded={cardRounded}
           thumbRounded={thumbRounded}
           denseMobile={!compact}
@@ -182,7 +175,7 @@ export function ProductGrid({
           <ProductCard
             key={product.slug}
             product={product}
-            layout={layout}
+            layout="grid"
             cardRounded={cardRounded}
             thumbRounded={thumbRounded}
             compact={(cardsPerRow ?? 4) >= 5}
@@ -227,22 +220,6 @@ export function ProductGrid({
               <option value="price-asc">{pick(site.chrome.copy.sortPriceLow, locale) || t("sortPriceLow")}</option>
             </select>
           </label>
-          <div className="flex rounded-lg bg-[#f4f3f0] p-1 text-[11px] font-semibold uppercase tracking-[0.08em]">
-            <button
-              type="button"
-              onClick={() => setLayout("grid")}
-              className={cn("rounded-md px-3 py-1.5", layout === "grid" && "bg-oxford text-white")}
-            >
-              <EditableCopy k="layoutGrid" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setLayout("list")}
-              className={cn("rounded-md px-3 py-1.5", layout === "list" && "bg-oxford text-white")}
-            >
-              <EditableCopy k="layoutList" />
-            </button>
-          </div>
           {editing ? (
             <div className="flex flex-wrap gap-2 text-[11px] text-oxford/60">
               <EditableCopy k="sortFeatured" />

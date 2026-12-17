@@ -217,6 +217,7 @@ async function productFromForm(formData: FormData, existing?: Product): Promise<
       : "teal") as Product["accent"],
     showSafeZone: formData.get("showSafeZone") === "on",
     archived: formData.get("archived") === "on",
+    readyToShip: formData.get("readyToShip") === "on",
     wrapPreview,
     mugPhoto,
     wrapTemplate,

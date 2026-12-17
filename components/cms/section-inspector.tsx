@@ -329,11 +329,17 @@ function LayoutTab({
           <SelectField
             label="Align"
             value={section.style.align ?? "center"}
-            onChange={(align) => patch(section.id, { style: { align: align as "start" | "center" } })}
+            onChange={(align) => patch(section.id, { style: { align: align as "start" | "center" | "end" } })}
             options={[
               ["start", "Start"],
               ["center", "Center"],
+              ["end", "End"],
             ]}
+          />
+          <NumberField
+            label="Title position %"
+            value={section.style.titleX ?? 0}
+            onChange={(titleX) => patch(section.id, { style: { titleX: Math.min(80, Math.max(0, titleX)) } })}
           />
           <NumberField
             label="Font size"

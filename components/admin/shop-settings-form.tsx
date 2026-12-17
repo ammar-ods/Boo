@@ -170,6 +170,25 @@ export function ShopSettingsForm({
             />
           </label>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">
+            Express description · عربي
+            <input
+              name="expressHintAr"
+              dir="rtl"
+              defaultValue={commerce.expressHint?.ar ?? "توصيل أسرع مقابل رسوم إضافية."}
+              className="mt-1 h-11 w-full rounded-full border border-input px-4 text-sm"
+            />
+          </label>
+          <label className="block text-sm">
+            Express description · English
+            <input
+              name="expressHintEn"
+              defaultValue={commerce.expressHint?.en ?? "Faster delivery for an extra fee."}
+              className="mt-1 h-11 w-full rounded-full border border-input px-4 text-sm"
+            />
+          </label>
+        </div>
         <label className="flex items-start justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm">
           <span>
             <span className="block">Offer “Make it a Gift” at checkout</span>

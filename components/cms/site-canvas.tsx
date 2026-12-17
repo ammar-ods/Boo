@@ -696,10 +696,21 @@ function SectionView({
 
   if (section.type === "products") {
     const side = Math.max(0, Math.round(section.style.cardsInset ?? 32));
+    const align = section.style.align ?? "start";
+    const titleShift = Math.min(80, Math.max(0, Math.round(section.style.titleX ?? 0)));
     return (
       <SectionShell section={section} index={index}>
         <div id="creations" style={{ ["--product-cards-pad" as string]: `${side}px` }}>
-          <div className="product-section-copy text-start">
+          <div
+            className={`product-section-copy ${align === "center" ? "text-center" : align === "end" ? "text-end" : "text-start"}`}
+            style={
+              align === "center"
+                ? undefined
+                : align === "end"
+                  ? { paddingInlineEnd: `${titleShift}%` }
+                  : { paddingInlineStart: `${titleShift}%` }
+            }
+          >
             {text("title", "font-heading", "h2")}
             {text("body", "mt-2 text-muted-foreground")}
           </div>

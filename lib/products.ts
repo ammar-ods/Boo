@@ -41,6 +41,7 @@ export type Product = {
   accent: "pink" | "orange" | "teal";
   showSafeZone?: boolean;
   archived?: boolean;
+  readyToShip?: boolean;
   wrapPreview?: boolean;
   mugPhoto?: string;
   wrapTemplate?: string;

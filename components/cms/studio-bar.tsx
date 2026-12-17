@@ -812,6 +812,15 @@ function linkForPage(page: { href: string; title: NavLink["label"] }): NavLink {
 function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: NavLink[]) => void }) {
   const { site } = useEdit();
   const pages = linkablePages(site.pages ?? []);
+  function move(index: number, delta: number) {
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= links.length) return;
+    const next = [...links];
+    const [row] = next.splice(index, 1);
+    next.splice(nextIndex, 0, row);
+    onChange(next);
+  }
+
   function patch(index: number, next: Partial<NavLink>) {
     onChange(
       links.map((link, i) =>
@@ -843,6 +852,14 @@ function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: Na
       <div className="grid gap-3">
         {links.map((link, index) => (
           <div key={link.id} className="rounded-xl bg-cream/70 p-2">
+            <div className="mb-2 flex justify-end gap-2">
+              <button type="button" className="text-xs font-semibold text-oxford" onClick={() => move(index, -1)}>
+                Up
+              </button>
+              <button type="button" className="text-xs font-semibold text-oxford" onClick={() => move(index, 1)}>
+                Down
+              </button>
+            </div>
             <NavLinkFields
               link={link}
               onPatch={(next) => patch(index, next)}

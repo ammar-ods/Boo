@@ -89,6 +89,16 @@ export function ShopSectionsGrid({
     setChrome({ catalogSections: all.filter((section) => section.id !== id) });
   }
 
+  function moveSection(id: string, delta: number) {
+    const index = all.findIndex((section) => section.id === id);
+    const nextIndex = index + delta;
+    if (index < 0 || nextIndex < 0 || nextIndex >= all.length) return;
+    const next = [...all];
+    const [row] = next.splice(index, 1);
+    next.splice(nextIndex, 0, row);
+    setChrome({ catalogSections: next });
+  }
+
   async function uploadIcon(id: string, file: File) {
     const data = new FormData();
     data.set("file", file);
@@ -120,7 +130,7 @@ export function ShopSectionsGrid({
         const title = page?.title ?? section.label;
         const Icon = iconFor(section.id, index);
         const gold = index % 2 === 0;
-        const cardClass = `group relative flex w-full min-w-0 flex-col items-center rounded-[16px] bg-white px-2 py-3 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
+        const cardClass = `group relative flex h-full w-full min-w-0 flex-col items-center rounded-[16px] bg-white px-2 py-3 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
           section.visible === false ? "opacity-50" : ""
         }`;
         const body = (
@@ -129,23 +139,31 @@ export function ShopSectionsGrid({
               {editing ? (
                 <button
                   type="button"
-                  className={`grid size-12 place-items-center rounded-full transition-colors sm:size-16 ${
+                  className={`grid size-16 place-items-center overflow-hidden rounded-full transition-colors sm:size-20 ${
                     gold ? "bg-[#FBF5E6] text-[#C59B27]" : "bg-cream text-foreground"
                   }`}
                   aria-label={locale === "ar" ? "اختر أيقونة" : "Choose icon"}
                   onClick={() => setIconForId((current) => (current === section.id ? null : section.id))}
                 >
-                  <SectionGlyph icon={section.icon} fallback={Icon} className="size-5 sm:size-7" />
+                  <SectionGlyph
+                    icon={section.icon}
+                    fallback={Icon}
+                    className={isCustomSectionIcon(section.icon) ? "size-full object-cover" : "size-7 sm:size-8"}
+                  />
                 </button>
               ) : (
                 <div
-                  className={`grid size-12 place-items-center rounded-full transition-colors sm:size-16 ${
+                  className={`grid size-16 place-items-center overflow-hidden rounded-full transition-colors sm:size-20 ${
                     gold
                       ? "bg-[#FBF5E6] text-[#C59B27] group-hover:bg-[#C59B27] group-hover:text-white dark:bg-[#C59B27]/15"
                       : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
                   }`}
                 >
-                  <SectionGlyph icon={section.icon} fallback={Icon} className="size-5 sm:size-7" />
+                  <SectionGlyph
+                    icon={section.icon}
+                    fallback={Icon}
+                    className={isCustomSectionIcon(section.icon) ? "size-full object-cover" : "size-7 sm:size-8"}
+                  />
                 </div>
               )}
               {editing && iconForId === section.id ? (
@@ -196,32 +214,42 @@ export function ShopSectionsGrid({
             <span className="w-full px-1.5 font-heading text-balance break-words text-[13px] font-bold leading-tight text-oxford transition-colors group-hover:text-[#C59B27] sm:px-0 sm:text-[18px] sm:leading-7">
               {pick(title, locale)}
             </span>
-            {(() => {
-              const count =
-                categoryCounts[normalizeCategoryId(section.id)] ??
-                categoryCounts[normalizeCategoryId(page?.slug)] ??
-                0;
-              if (!count) return null;
-              const label =
-                locale === "ar"
-                  ? count === 1
-                    ? "منتج واحد"
-                    : count === 2
-                      ? "منتجان"
-                      : count < 11
-                        ? `${count} منتجات`
-                        : `${count} منتج`
-                  : count === 1
-                    ? "1 product"
-                    : `${count} products`;
-              return (
-                <span className="mt-1 font-heading text-[11px] font-medium leading-none text-oxford/45 sm:text-[12px]">
-                  {label}
-                </span>
-              );
-            })()}
+            <span className="mt-auto pt-2 font-heading text-[11px] font-medium leading-none text-oxford/45 sm:text-[12px]">
+              {(() => {
+                const count =
+                  categoryCounts[normalizeCategoryId(section.id)] ??
+                  categoryCounts[normalizeCategoryId(page?.slug)] ??
+                  0;
+                if (!count) return "\u00a0";
+                if (locale === "ar") {
+                  if (count === 1) return "منتج واحد";
+                  if (count === 2) return "منتجان";
+                  if (count < 11) return `${count} منتجات`;
+                  return `${count} منتج`;
+                }
+                return count === 1 ? "1 product" : `${count} products`;
+              })()}
+            </span>
             {editing ? (
               <div className="mt-2 flex items-center justify-between gap-2" onClick={(event) => event.stopPropagation()}>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className="grid size-7 place-items-center rounded-full text-oxford hover:bg-cream"
+                    aria-label="Move earlier"
+                    onClick={() => moveSection(section.id, -1)}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    className="grid size-7 place-items-center rounded-full text-oxford hover:bg-cream"
+                    aria-label="Move later"
+                    onClick={() => moveSection(section.id, 1)}
+                  >
+                    ›
+                  </button>
+                </div>
                 <label className="flex items-center gap-1 text-[11px] text-oxford/55">
                   <input
                     type="checkbox"

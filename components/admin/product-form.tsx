@@ -63,6 +63,20 @@ export function ProductForm({
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-3 rounded-2xl bg-cream px-4 py-3 text-sm ring-1 ring-oxford/10">
+            <input
+              type="checkbox"
+              name="readyToShip"
+              defaultChecked={Boolean(product?.readyToShip)}
+              className="mt-0.5 size-4 accent-oxford"
+            />
+            <span>
+              <span className="block font-medium text-oxford">Ready for shipping</span>
+              <span className="text-xs text-muted-foreground">
+                Shows this product when a customer turns on Ready for shipping in the shop.
+              </span>
+            </span>
+          </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name · English" name="name" defaultValue={product?.name} required />
             <Field label="Name · عربي" name="nameAr" defaultValue={product?.nameAr} dir="rtl" />
