@@ -62,6 +62,9 @@ export function ProductWorkspace({ product }: { product: Product }) {
   const allowImage = productAllowsImage(product);
   const allowText = productAllowsText(product);
   const askDimensions = productAsksDimensions(product);
+  const customizable = product.customizable !== false;
+  const story = productStory(product, locale);
+  const specs = productSpecPoints(product, locale);
 
   useEffect(() => {
     const next = productOptions(product).choices;
@@ -117,32 +120,40 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
   const photos = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
 
+  const categoryLabel =
+    pick(site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category))?.label, locale) ||
+    localizedChoice(product.category, locale);
+
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10">
-      <Link href="/catalog" className="inline-flex min-h-11 items-center gap-1 text-sm text-oxford lg:col-span-2">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-5 py-6 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
+      <Link href="/catalog" className="inline-flex min-h-11 items-center gap-1 text-sm text-oxford">
         <BackChevron />
         <EditableCopy k="catalogTitle" />
       </Link>
-      <div className={`min-w-0 lg:col-span-2 ${step === "checkout" ? "lg:hidden" : ""}`}>
-        <p className="text-xs font-medium text-oxford/60">
-          {pick(site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category))?.label, locale) ||
-            localizedChoice(product.category, locale)}
-        </p>
-        <h1 className="mt-1 font-heading text-3xl leading-tight text-oxford sm:text-4xl">{localizedName(product, locale)}</h1>
+      <div className="mt-4 flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-x-16 lg:gap-y-8">
+      <div className={`order-1 min-w-0 lg:col-start-1 ${step === "checkout" ? "lg:hidden" : ""}`}>
+        <p className="text-xs font-medium tracking-[0.14em] text-oxford/55 uppercase lg:text-sm">{categoryLabel}</p>
+        <h1 className="mt-1 font-heading text-3xl leading-tight text-oxford sm:text-4xl lg:text-5xl xl:text-6xl">{localizedName(product, locale)}</h1>
+        <div className="mt-5 hidden lg:block">
+          <PriceTag product={product} size="lg" className="text-3xl" />
+        </div>
+        {customizable && story ? (
+          <p className="mt-6 hidden whitespace-pre-wrap text-lg leading-8 text-oxford/75 lg:block">{story}</p>
+        ) : null}
       </div>
-      <div className={`min-w-0 ${step === "checkout" ? "hidden" : ""}`}>
+      <div className={`order-2 min-w-0 lg:col-start-2 lg:row-span-2 ${step === "checkout" ? "hidden" : ""}`}>
         <ProductPhotoGallery
           key={material || colors[0]}
           images={photos}
           name={localizedName(product, locale)}
           product={product}
         />
-        {productStory(product, locale) ? (
-          <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{productStory(product, locale)}</p>
+        {story ? (
+          <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground lg:hidden">{story}</p>
         ) : null}
-        {productSpecPoints(product, locale).length ? (
-          <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-            {productSpecPoints(product, locale).map((point) => (
+        {specs.length ? (
+          <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted-foreground lg:hidden">
+            {specs.map((point) => (
               <li key={point}>{point}</li>
             ))}
           </ul>
@@ -151,7 +162,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
       <aside
         ref={detailsRef}
-        className={`scroll-mt-28 surface-card p-4 sm:p-6 ${step === "checkout" ? "lg:col-span-2" : ""}`}
+        className={`order-3 scroll-mt-28 surface-card p-4 sm:p-6 lg:col-start-1 lg:p-8 ${step === "checkout" ? "lg:col-span-2" : ""}`}
       >
         {step === "checkout" ? (
           <div key="checkout" className="panel-swap-in">
@@ -159,8 +170,9 @@ export function ProductWorkspace({ product }: { product: Product }) {
           </div>
         ) : (
           <div key="product" className="panel-swap-in">
+            {customizable ? (
             <div>
-              <p className="mb-2 text-sm font-medium">{locale === "ar" ? options.label.ar : options.label.en}</p>
+              <p className="mb-3 text-sm font-medium lg:text-base">{locale === "ar" ? options.label.ar : options.label.en}</p>
               <div className="flex flex-wrap gap-2">
                 {colors.map((color) => {
                   const photo = optionPreview(product, color);
@@ -170,7 +182,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
                       key={color}
                       type="button"
                       onClick={() => setMaterial(color)}
-                      className={`inline-flex items-center gap-2 rounded-full border-2 py-1.5 ps-1.5 pe-4 text-sm ${
+                      className={`inline-flex items-center gap-2 rounded-full border-2 py-1.5 ps-1.5 pe-4 text-sm lg:py-2 lg:text-base ${
                         active ? "border-oxford bg-oxford text-white" : "border-oxford/15 bg-white"
                       }`}
                     >
@@ -184,9 +196,24 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 })}
               </div>
             </div>
+            ) : story || specs.length ? (
+              <div className="hidden lg:block">
+                <p className="font-heading text-2xl text-oxford">{locale === "ar" ? "التفاصيل" : "Details"}</p>
+                {story ? <p className="mt-4 whitespace-pre-wrap text-lg leading-8 text-oxford/80">{story}</p> : null}
+                {specs.length ? (
+                  <ul className="mt-6 overflow-hidden rounded-[20px] bg-cream">
+                    {specs.map((point) => (
+                      <li key={point} className="border-b border-oxford/8 px-5 py-4 text-base leading-7 text-oxford last:border-b-0">
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
 
-            <div className="mt-5">
-              <p className="mb-2 text-sm font-medium">{t("quantity")}</p>
+            <div className="mt-5 lg:mt-8">
+              <p className="mb-2 text-sm font-medium lg:text-base">{t("quantity")}</p>
               <div dir="ltr" className="flex items-center gap-3">
                 <button type="button" className="icon-circle size-10" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
                   −
@@ -200,7 +227,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
             {askDimensions ? (
               <div className="mt-5">
-                <p className="mb-2 text-sm font-medium">{t("dimensions")}</p>
+                <p className="mb-2 text-sm font-medium lg:text-base">{t("dimensions")}</p>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="text-xs text-muted-foreground">
                     {t("length")}
@@ -230,21 +257,21 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
             {allowText ? (
               <label className="mt-5 block">
-                <span className="text-sm font-medium">{t("printName")}</span>
+                <span className="text-sm font-medium lg:text-base">{t("printName")}</span>
                 <textarea
                   value={printText}
                   maxLength={FORM_LIMITS.print}
                   rows={5}
                   onChange={(event) => setPrintText(event.target.value)}
                   placeholder={t("printNameHint")}
-                  className="mt-2 min-h-32 w-full resize-y rounded-2xl border border-oxford/12 bg-white px-4 py-3 text-sm leading-relaxed text-oxford"
+                  className="mt-2 min-h-32 w-full resize-y rounded-2xl border border-oxford/12 bg-white px-4 py-3 text-sm leading-relaxed text-oxford lg:min-h-40 lg:text-base"
                 />
               </label>
             ) : null}
 
             {allowImage ? (
               <div className="mt-5">
-                <p className="mb-2 text-sm font-medium">{t("uploadPrint")}</p>
+                <p className="mb-2 text-sm font-medium lg:text-base">{t("uploadPrint")}</p>
                 <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-boo-teal bg-teal-50/70 px-3 py-3 text-sm font-semibold text-oxford">
                   <Upload className="size-4 shrink-0" />
                   <span className="min-w-0 truncate">{printFile ? printFile.name : t("uploadPrintChoose")}</span>
@@ -308,6 +335,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
           </div>
         )}
       </aside>
+      </div>
     </div>
   );
 }
@@ -350,10 +378,30 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
   const arrowClass =
     "absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/85 opacity-75 transition hover:bg-black/25 hover:opacity-100";
 
+  const thumbs = images.length > 1 ? (
+    <div className="hidden max-h-[640px] w-[4.75rem] shrink-0 flex-col gap-3 overflow-y-auto lg:flex">
+      {images.map((src, index) => (
+        <button
+          key={`rail-${src}-${index}`}
+          type="button"
+          onClick={() => goTo(index, index >= active ? 1 : -1)}
+          className={`relative aspect-square w-full overflow-hidden rounded-2xl bg-chip ring-2 transition ${
+            active === index ? "ring-oxford" : "ring-transparent hover:ring-oxford/30"
+          }`}
+          aria-label={`${name} ${index + 1}`}
+        >
+          <Image src={src} alt="" fill className="object-cover" sizes="76px" />
+        </button>
+      ))}
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-3">
+      <div className="lg:flex lg:items-start lg:gap-4">
+      {thumbs}
       <div
-        className="relative aspect-square touch-pan-y overflow-hidden rounded-[1.8rem] bg-chip"
+        className="relative aspect-square min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[1.8rem] bg-chip lg:aspect-[4/5] lg:min-h-[520px] lg:rounded-[28px]"
         onPointerDown={(event) => {
           if (event.pointerType === "mouse" && event.button !== 0) return;
           pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -402,7 +450,8 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
           </>
         ) : null}
       </div>
-      <div dir="ltr" className="flex items-center justify-between gap-3">
+      </div>
+      <div dir="ltr" className="flex items-center justify-between gap-3 lg:hidden">
         <div className="shrink-0 rounded-2xl bg-[#FBF5E6] px-3 py-2">
           <PriceTag product={product} size="lg" />
         </div>

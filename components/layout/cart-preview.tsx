@@ -68,15 +68,23 @@ export function CartPreview() {
             <div className="space-y-4">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-4 rounded-xl bg-[#f7f6f3] p-3.5">
-                  <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-chip sm:h-28 sm:w-24">
+                  <Link
+                    href={item.kind === "bundle" ? "/bundles" : `/product/${item.slug}`}
+                    onClick={() => setCartOpen(false)}
+                    className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-chip sm:h-28 sm:w-24"
+                  >
                     {item.image ? <Image src={item.image} alt="" fill className="object-cover" /> : null}
-                  </div>
+                  </Link>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate font-heading text-base text-oxford">
+                        <Link
+                          href={item.kind === "bundle" ? "/bundles" : `/product/${item.slug}`}
+                          onClick={() => setCartOpen(false)}
+                          className="block truncate font-heading text-base text-oxford hover:text-[#C59B27]"
+                        >
                           {locale === "ar" ? item.nameAr : item.name}
-                        </p>
+                        </Link>
                         {item.color ? (
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             <EditableCopy k="color" />: <span className="text-oxford">{localizedChoice(item.color, locale)}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart";
 import { localizedChoice } from "@/lib/products";
@@ -25,22 +26,26 @@ export function CartLines({
       {items.map((item) => {
         const name = locale === "ar" ? item.nameAr || item.name : item.name;
         const line = item.priceEgp * item.quantity;
+        const href = item.kind === "bundle" ? "/bundles" : `/product/${item.slug}`;
         return (
           <div
             key={item.id}
             className={`flex gap-3 bg-white ring-1 ring-oxford/8 ${compact ? "rounded-[12px] p-3" : "rounded-[14px] p-3.5"}`}
           >
-            <div
+            <Link
+              href={href}
               className={`relative shrink-0 overflow-hidden rounded-[10px] bg-chip ${
                 compact ? "size-16 sm:size-[4.5rem]" : "h-24 w-20 sm:h-28 sm:w-24"
               }`}
             >
               {item.image ? <Image src={item.image} alt="" fill className="object-cover" /> : null}
-            </div>
+            </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className={`truncate font-heading text-oxford ${compact ? "text-base" : "text-lg"}`}>{name}</p>
+                  <Link href={href} className={`block truncate font-heading text-oxford hover:text-[#C59B27] ${compact ? "text-base" : "text-lg"}`}>
+                    {name}
+                  </Link>
                   {item.color ? (
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       <EditableCopy k="color" />: <span className="text-oxford">{localizedChoice(item.color, locale)}</span>
