@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
-import { cmsPagePath, pick, type CatalogSection, type CmsPage } from "@/lib/site";
+import { linkablePages, normalizeNavHref, pick, type CatalogSection } from "@/lib/site";
 import { isCustomSectionIcon, SECTION_ICONS, SectionGlyph } from "@/components/home/section-icons";
 
 const ICONS: LucideIcon[] = [MoonStar, Heart, Baby, Frame, Gift, Shirt, CupSoda, Trees, Package, Sparkles];
@@ -38,9 +38,9 @@ function iconFor(id: string, index: number): LucideIcon {
   return ICONS[index % ICONS.length];
 }
 
-function pageForCard(section: CatalogSection, pages: CmsPage[]) {
+function pageForCard(section: CatalogSection, pages: ReturnType<typeof linkablePages>) {
   return pages.find(
-    (page) => page.slug === section.id || section.href === cmsPagePath(page.slug),
+    (page) => page.slug === section.id || normalizeNavHref(section.href) === normalizeNavHref(page.href),
   );
 }
 
@@ -50,7 +50,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
   const [pageSlug, setPageSlug] = useState("");
   const [iconForId, setIconForId] = useState<string | null>(null);
   const all = site.chrome.catalogSections ?? [];
-  const pages = site.pages ?? [];
+  const pages = linkablePages(site.pages ?? []);
   const sections = editing ? all : all.filter((section) => section.visible !== false);
   const available = pages.filter((page) => !all.some((section) => pageForCard(section, [page])));
   if (!sections.length && !editing) return null;
@@ -68,7 +68,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
     if (!page || all.some((section) => pageForCard(section, [page]))) return;
     const section: CatalogSection = {
       id: page.slug,
-      href: cmsPagePath(page.slug),
+      href: page.href,
       image: "",
       label: page.title,
       icon: "sparkles",
@@ -220,7 +220,7 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
           );
         }
         return (
-          <Link key={section.id} href={page ? cmsPagePath(page.slug) : section.href} className={cardClass}>
+          <Link key={section.id} href={page ? page.href : section.href} className={cardClass}>
             {body}
           </Link>
         );

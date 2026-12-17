@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { FontFields } from "@/components/cms/font-fields";
 import { FOOTER_ICON_OPTIONS } from "@/components/layout/footer-icons";
 import { removeNavCategory } from "@/lib/categories";
-import { cmsPagePath, loc, normalizeNavHref, type CatalogSection, type FooterIcon, type NavLink, type SectionType } from "@/lib/site";
+import { cmsPagePath, linkablePages, loc, normalizeNavHref, type CatalogSection, type FooterIcon, type NavLink, type SectionType } from "@/lib/site";
 
 export function StudioNavButtons() {
   const pathname = usePathname();
@@ -799,10 +799,10 @@ function Toggle({
   );
 }
 
-function linkForPage(page: { slug: string; title: NavLink["label"] }): NavLink {
+function linkForPage(page: { href: string; title: NavLink["label"] }): NavLink {
   return {
     id: `link-${Math.random().toString(36).slice(2, 7)}`,
-    href: cmsPagePath(page.slug),
+    href: page.href,
     label: page.title,
     visible: true,
     clickable: true,
@@ -811,7 +811,7 @@ function linkForPage(page: { slug: string; title: NavLink["label"] }): NavLink {
 
 function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: NavLink[]) => void }) {
   const { site } = useEdit();
-  const pages = site.pages ?? [];
+  const pages = linkablePages(site.pages ?? []);
   function patch(index: number, next: Partial<NavLink>) {
     onChange(
       links.map((link, i) =>
@@ -832,7 +832,7 @@ function NavEditor({ links, onChange }: { links: NavLink[]; onChange: (links: Na
           disabled={!pages.length}
           onClick={() => {
             const used = new Set(links.map((link) => normalizeNavHref(link.href)));
-            const page = pages.find((item) => !used.has(normalizeNavHref(cmsPagePath(item.slug)))) ?? pages[0];
+            const page = pages.find((item) => !used.has(normalizeNavHref(item.href))) ?? pages[0];
             if (!page) return;
             onChange([...links, linkForPage(page)]);
           }}
@@ -903,8 +903,8 @@ function NavLinkFields({
   onDelete: () => void;
 }) {
   const { site } = useEdit();
-  const pages = site.pages ?? [];
-  const known = pages.some((page) => normalizeNavHref(cmsPagePath(page.slug)) === normalizeNavHref(link.href));
+  const pages = linkablePages(site.pages ?? []);
+  const known = pages.some((page) => normalizeNavHref(page.href) === normalizeNavHref(link.href));
   return (
     <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
       <input
@@ -926,13 +926,13 @@ function NavLinkFields({
         disabled={link.clickable === false || !pages.length}
         onChange={(event) => {
           const href = event.target.value;
-          const page = pages.find((item) => cmsPagePath(item.slug) === href);
+          const page = pages.find((item) => item.href === href);
           onPatch(page ? { href, label: page.title } : { href });
         }}
       >
         {!known && link.href ? <option value={link.href}>{link.href}</option> : null}
         {pages.map((page) => (
-          <option key={page.id} value={cmsPagePath(page.slug)}>
+          <option key={page.id} value={page.href}>
             {page.title.en || page.title.ar || page.slug}
           </option>
         ))}

@@ -377,6 +377,25 @@ export function cmsPagePath(slug: string) {
   return `/p/${slug}`;
 }
 
+export const BUILTIN_PAGES: { id: string; slug: string; href: string; title: Localized }[] = [
+  { id: "builtin-home", slug: "home", href: "/", title: { ar: "الرئيسية", en: "Home" } },
+  { id: "builtin-catalog", slug: "catalog", href: "/catalog", title: { ar: "المتجر", en: "Shop" } },
+  { id: "builtin-contact", slug: "contact", href: "/contact", title: { ar: "تواصل معنا", en: "Contact" } },
+  { id: "builtin-checkout", slug: "checkout", href: "/checkout", title: { ar: "الدفع", en: "Checkout" } },
+  { id: "builtin-thanks", slug: "thanks", href: "/thanks", title: { ar: "شكرًا", en: "Thank you" } },
+];
+
+export function linkablePages(pages: CmsPage[]) {
+  const created = pages.map((page) => ({
+    id: page.id,
+    slug: page.slug,
+    href: cmsPagePath(page.slug),
+    title: page.title,
+  }));
+  const taken = new Set(created.map((page) => page.href));
+  return [...BUILTIN_PAGES.filter((page) => !taken.has(page.href)), ...created];
+}
+
 const APP_PATHS = new Set(["/", "/catalog", "/bundles", "/contact", "/cart", "/checkout", "/thanks"]);
 
 export function normalizeNavHref(href: string) {
