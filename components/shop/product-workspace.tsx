@@ -127,7 +127,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
   const saved = product.discounted && listPrice > sale ? listPrice - sale : 0;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href="/catalog" className="inline-flex min-h-10 items-center gap-1 text-sm text-oxford lg:hidden">
         <BackChevron />
         <EditableCopy k="catalogTitle" />
@@ -155,9 +155,6 @@ export function ProductWorkspace({ product }: { product: Product }) {
             </>
           ) : null}
         </div>
-        {story ? (
-          <p className="mt-5 hidden whitespace-pre-wrap text-[15px] leading-7 text-oxford/70 lg:block">{story}</p>
-        ) : null}
       </div>
       <div className={`order-2 min-w-0 lg:col-start-2 lg:row-span-2 ${step === "checkout" ? "hidden" : ""}`}>
         <ProductPhotoGallery
@@ -166,16 +163,6 @@ export function ProductWorkspace({ product }: { product: Product }) {
           name={localizedName(product, locale)}
           product={product}
         />
-        {story ? (
-          <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground lg:hidden">{story}</p>
-        ) : null}
-        {specs.length ? (
-          <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted-foreground lg:hidden">
-            {specs.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        ) : null}
       </div>
 
       <aside
@@ -190,6 +177,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
           <div key="product" className="panel-swap-in">
             {customizable ? (
             <div>
+              {story ? <p className="mb-5 whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
               <p className="mb-4 hidden items-center gap-2 font-heading text-lg text-oxford lg:flex">
                 {locale === "ar" ? "تخصيص هديتك" : "Personalize your gift"}
               </p>
@@ -217,15 +205,13 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 })}
               </div>
             </div>
-            ) : specs.length ? (
-              <div className="hidden lg:block">
-                <p className="font-heading text-xl text-oxford">{locale === "ar" ? "التفاصيل" : "Details"}</p>
+            ) : story || specs.length ? (
+              <div>
+                {story ? <p className="whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
                 {specs.length ? (
-                  <ul className="mt-6 overflow-hidden rounded-[20px] bg-cream">
+                  <ul className={`space-y-2 ${story ? "mt-4 border-t border-oxford/8 pt-4" : ""}`}>
                     {specs.map((point) => (
-                      <li key={point} className="border-b border-oxford/8 px-5 py-4 text-base leading-7 text-oxford last:border-b-0">
-                        {point}
-                      </li>
+                      <li key={point} className="text-[15px] leading-7 text-oxford">{point}</li>
                     ))}
                   </ul>
                 ) : null}

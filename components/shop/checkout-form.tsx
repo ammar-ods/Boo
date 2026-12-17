@@ -310,7 +310,7 @@ export function CheckoutForm({
   );
 
   const bag = (
-    <aside className="rounded-[16px] bg-[#f5f3ef] p-4 sm:p-5">
+    <aside className="rounded-[20px] bg-white p-4 ring-1 ring-oxford/8 sm:p-6">
       <EditableCopy k="yourOrder" as="p" className="text-xs font-semibold tracking-[0.14em] text-oxford/45 uppercase" />
       <div className="mt-3 max-h-[min(22rem,50vh)] overflow-y-auto lg:max-h-[calc(100dvh-26rem)]">
         <CartLines items={items} compact />
@@ -423,7 +423,7 @@ export function CheckoutForm({
               : "order-2 space-y-5 lg:col-start-1 rtl:lg:col-start-2 lg:row-start-1"
           }
         >
-        <DynamicShopFields fields={checkoutFields} />
+        <DynamicShopFields fields={checkoutFields} grouped />
 
         <fieldset className="space-y-3">
           <div className="flex items-center justify-between gap-3">
