@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { ProductCard } from "@/components/catalog/product-card";
-import { ProductGrid } from "@/components/catalog/product-grid";
+import { ProductGrid, productCardGridProps } from "@/components/catalog/product-grid";
 import { ShopFilterBar } from "@/components/shop/shop-filter-bar";
 import { ShopRail } from "@/components/shop/shop-sidebar";
 import { useEdit } from "@/lib/edit-context";
@@ -94,7 +94,7 @@ export function PageProducts({
       <div className="space-y-5">
         {editing ? <ShopFilterBar products={selected} /> : null}
         {editing ? (
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+        <div {...productCardGridProps(section.style)}>
           {selected.map((product) => (
             <div key={product.slug} className="relative">
               {categorySlugs.has(product.slug) ? null : (
@@ -156,6 +156,9 @@ export function PageProducts({
             compact={isHome}
             cardRounded={cardRounded}
             thumbRounded={thumbRounded}
+            cardsPerRow={section.style.cardsPerRow ?? 4}
+            cardsPerRowMobile={section.style.cardsPerRowMobile ?? 2}
+            cardsInset={section.style.cardsInset ?? 0}
           />
         )}
       </div>

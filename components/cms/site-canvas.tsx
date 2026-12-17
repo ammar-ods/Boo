@@ -39,6 +39,8 @@ const SectionTypeMenu = dynamic(
   { ssr: false },
 );
 
+const CATALOG_CARDS = "catalog-cards";
+
 export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bundles?: Bundle[] }) {
   const { editing, selectedId, setSelectedId, patchSection, moveSection, removeSection, addSection, pageSections, pageKey } =
     useEdit();
@@ -83,7 +85,14 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
       {visible.map((section) => (
         <Fragment key={section.id}>
         {isHome && section.type === "products" && !hasCollections ? (
-          <div onClick={() => editing && setSelectedId(section.id)}>
+          <div
+            className={editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""}
+            onClick={(event) => {
+              if (!editing) return;
+              event.stopPropagation();
+              setSelectedId(CATALOG_CARDS);
+            }}
+          >
             <ShopSectionsGrid />
           </div>
         ) : null}
@@ -185,7 +194,18 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
         </div>
         </Fragment>
       ))}
-      {isHome && !hasProducts && !hasCollections ? <ShopSectionsGrid /> : null}
+      {isHome && !hasProducts && !hasCollections ? (
+        <div
+          className={editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""}
+          onClick={(event) => {
+            if (!editing) return;
+            event.stopPropagation();
+            setSelectedId(CATALOG_CARDS);
+          }}
+        >
+          <ShopSectionsGrid />
+        </div>
+      ) : null}
         {visible.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-20 text-center">
             {editing ? (
@@ -203,7 +223,8 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
         ) : null}
         {editing && selectedId ? (
         <SectionInspector
-          section={pageSections.find((item) => item.id === selectedId) ?? null}
+          section={selectedId === CATALOG_CARDS ? null : pageSections.find((item) => item.id === selectedId) ?? null}
+          catalogCards={selectedId === CATALOG_CARDS}
           products={products}
         />
       ) : null}

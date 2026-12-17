@@ -20,9 +20,11 @@ type Tab = "copy" | "layout" | "media";
 export function SectionInspector({
   section,
   products = [],
+  catalogCards = false,
 }: {
   section: SiteSection | null;
   products?: Product[];
+  catalogCards?: boolean;
 }) {
   const { patchSection, setSelectedId, save, saving, dirty } = useEdit();
   const [tab, setTab] = useState<Tab>("copy");
@@ -34,6 +36,43 @@ export function SectionInspector({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setSelectedId]);
+
+  if (catalogCards) {
+    return (
+      <aside
+        className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[min(72vh,620px)] flex-col rounded-t-[24px] bg-background shadow-[0_-18px_50px_-24px_rgba(10,37,64,0.45)] ring-1 ring-oxford/10 sm:inset-x-auto sm:bottom-3 sm:end-3 sm:top-[9rem] sm:max-h-none sm:w-[23.5rem] sm:rounded-[24px] sm:shadow-[0_24px_80px_-28px_rgba(10,37,64,0.4)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-oxford/10 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-oxford/45 uppercase">Section cards</p>
+            <p className="truncate font-heading text-xl text-oxford">Edit cards</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              className="h-9 rounded-full bg-oxford px-3.5 text-sm font-semibold text-white disabled:opacity-40"
+              onClick={() => void save()}
+              disabled={saving || !dirty}
+            >
+              {saving ? "…" : "Save"}
+            </button>
+            <button
+              type="button"
+              className="grid size-9 place-items-center rounded-full bg-cream text-oxford"
+              onClick={() => setSelectedId(null)}
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <SectionCardsFields />
+        </div>
+      </aside>
+    );
+  }
 
   if (!section) return null;
   const meta = SECTION_TYPES.find((item) => item.type === section.type);
@@ -352,7 +391,8 @@ function LayoutTab({
           />
         </div>
       </Group>
-      {section.type === "collections" || section.type === "products" ? <SectionCardsFields /> : null}
+      {section.type === "collections" ? <SectionCardsFields /> : null}
+      {section.type === "products" ? <ProductCardsLayout section={section} patch={patch} /> : null}
       <Group title="Color">
         <div className="grid grid-cols-2 gap-2">
           <ColorField
@@ -497,6 +537,38 @@ function MediaTab({
   return <DefaultMediaFields section={section} patch={patch} />;
 }
 
+function ProductCardsLayout({
+  section,
+  patch,
+}: {
+  section: SiteSection;
+  patch: ReturnType<typeof useEdit>["patchSection"];
+}) {
+  return (
+    <Group title="Product cards">
+      <div className="grid grid-cols-2 gap-2">
+        <NumberField
+          label="Cards per row"
+          value={section.style.cardsPerRow ?? 4}
+          onChange={(cardsPerRow) => patch(section.id, { style: { cardsPerRow: Math.min(8, Math.max(1, cardsPerRow)) } })}
+        />
+        <NumberField
+          label="Cards per row · phone"
+          value={section.style.cardsPerRowMobile ?? 2}
+          onChange={(cardsPerRowMobile) =>
+            patch(section.id, { style: { cardsPerRowMobile: Math.min(4, Math.max(1, cardsPerRowMobile)) } })
+          }
+        />
+      </div>
+      <NumberField
+        label="Side margin"
+        value={section.style.cardsInset ?? 0}
+        onChange={(cardsInset) => patch(section.id, { style: { cardsInset: Math.max(0, cardsInset) } })}
+      />
+    </Group>
+  );
+}
+
 function SectionCardsFields() {
   const { site, setChrome } = useEdit();
   const chrome = site.chrome;
@@ -519,12 +591,12 @@ function SectionCardsFields() {
         />
       </div>
       <NumberField
-        label="Side padding"
+        label="Side margin"
         value={chrome.catalogCardsInset ?? 12}
         onChange={(catalogCardsInset) => setChrome({ catalogCardsInset: Math.max(0, catalogCardsInset) })}
       />
       <p className="text-[11px] leading-relaxed text-oxford/50">
-        Side padding is the space beside the cards under the banner. Raise the row count to fit more cards across.
+        Side margin is the space beside these cards. Raise the row count to fit more cards across.
       </p>
     </Group>
   );

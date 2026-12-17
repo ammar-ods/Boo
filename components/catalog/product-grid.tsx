@@ -17,6 +17,24 @@ const COLLECTIONS: Record<string, ProductCategory[] | "staff"> = {
 
 const PAGE_SIZE = 8;
 
+export function productCardGridProps(style?: {
+  cardsPerRow?: number;
+  cardsPerRowMobile?: number;
+  cardsInset?: number;
+}) {
+  const columns = Math.min(8, Math.max(1, Math.round(style?.cardsPerRow ?? 4) || 4));
+  const mobile = Math.min(4, Math.max(1, Math.round(style?.cardsPerRowMobile ?? 2) || 2));
+  const pad = Math.max(0, Math.round(style?.cardsInset ?? 0) || 0);
+  return {
+    className: "product-card-grid",
+    style: {
+      ["--product-cards" as string]: String(columns),
+      ["--product-cards-mobile" as string]: String(mobile),
+      ["--product-cards-pad" as string]: `${pad}px`,
+    },
+  };
+}
+
 export function ProductGrid({
   products,
   collection,
@@ -24,6 +42,9 @@ export function ProductGrid({
   compact = false,
   cardRounded = false,
   thumbRounded = false,
+  cardsPerRow,
+  cardsPerRowMobile,
+  cardsInset,
 }: {
   products: Product[];
   initialCategory?: ProductCategory;
@@ -32,6 +53,9 @@ export function ProductGrid({
   compact?: boolean;
   cardRounded?: boolean;
   thumbRounded?: boolean;
+  cardsPerRow?: number;
+  cardsPerRowMobile?: number;
+  cardsInset?: number;
 }) {
   const [inStock, setInStock] = useState(false);
   const { t, locale } = useI18n();
@@ -104,13 +128,21 @@ export function ProductGrid({
   const visible = showAll ? items : items.slice(pageStart, pageStart + PAGE_SIZE);
   const shownCount = showAll ? items.length : Math.min(items.length, pageStart + visible.length);
 
+  const arranged =
+    cardsPerRow != null || cardsPerRowMobile != null || cardsInset != null
+      ? productCardGridProps({ cardsPerRow, cardsPerRowMobile, cardsInset })
+      : null;
+
   const grid = (
     <div
       className={
         layout === "list"
           ? "grid gap-4"
-          : "grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4 lg:gap-8"
+          : arranged
+            ? arranged.className
+            : "grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4 lg:gap-8"
       }
+      style={layout === "list" ? undefined : arranged?.style}
     >
       {visible.map((product) => (
         <ProductCard
@@ -126,8 +158,12 @@ export function ProductGrid({
   );
 
   if (compact) {
+    const compactGrid = arranged ?? {
+      className: "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8",
+      style: undefined,
+    };
     return (
-      <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+      <div className={compactGrid.className} style={compactGrid.style}>
         {items.map((product) => (
           <ProductCard
             key={product.slug}

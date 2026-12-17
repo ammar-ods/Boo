@@ -286,10 +286,30 @@ html.locale-fading body {
   }
 }
 
+.product-card-grid {
+  display: grid;
+  gap: 1rem;
+  padding-inline: var(--product-cards-pad, 0px);
+  grid-template-columns: repeat(var(--product-cards-mobile, 2), minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .product-card-grid {
+    gap: 1.5rem;
+    grid-template-columns: repeat(var(--product-cards, 4), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-card-grid {
+    gap: 2rem;
+  }
+}
+
 .shop-section-cards {
   display: grid;
   gap: 0.65rem;
-  padding-inline: 12px;
+  padding-inline: var(--shop-cards-pad, 12px);
   grid-template-columns: repeat(var(--shop-cards-mobile, 2), minmax(0, 1fr));
 }
 
