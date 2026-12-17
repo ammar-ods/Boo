@@ -39,7 +39,7 @@ import { storeOrderAsset } from "@/lib/order-assets";
 
 export function ProductWorkspace({ product }: { product: Product }) {
   const router = useRouter();
-  const { locale, t } = useI18n();
+  const { locale, t, formatPrice } = useI18n();
   const { site } = useEdit();
   const addItem = useCart((s) => s.addItem);
   const options = productOptions(product);
@@ -120,25 +120,43 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
   const photos = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
 
-  const categoryLabel =
-    pick(site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category))?.label, locale) ||
-    localizedChoice(product.category, locale);
+  const category = site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category));
+  const categoryLabel = pick(category?.label, locale) || localizedChoice(product.category, locale);
+  const sale = sellingPrice(product) || 100;
+  const listPrice = Math.max(0, Number(product.priceEgp) || 0);
+  const saved = product.discounted && listPrice > sale ? listPrice - sale : 0;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl px-5 py-6 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
-      <Link href="/catalog" className="inline-flex min-h-11 items-center gap-1 text-sm text-oxford">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+      <Link href="/catalog" className="inline-flex min-h-10 items-center gap-1 text-sm text-oxford lg:hidden">
         <BackChevron />
         <EditableCopy k="catalogTitle" />
       </Link>
-      <div className="mt-4 flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-x-16 lg:gap-y-8">
+      <nav className="mb-6 hidden flex-wrap items-center gap-2 text-sm text-oxford/45 lg:flex">
+        <Link href="/" className="hover:text-oxford">{t("home")}</Link>
+        <span aria-hidden>‹</span>
+        <Link href={category?.href || "/catalog"} className="hover:text-oxford">{categoryLabel}</Link>
+        <span aria-hidden>‹</span>
+        <span className="text-oxford/80">{localizedName(product, locale)}</span>
+      </nav>
+      <div className="mt-3 flex flex-col gap-4 lg:mt-0 lg:grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-x-12 lg:gap-y-6">
       <div className={`order-1 min-w-0 lg:col-start-1 ${step === "checkout" ? "lg:hidden" : ""}`}>
-        <p className="text-xs font-medium tracking-[0.14em] text-oxford/55 uppercase lg:text-sm">{categoryLabel}</p>
-        <h1 className="mt-1 font-heading text-3xl leading-tight text-oxford sm:text-4xl lg:text-5xl xl:text-6xl">{localizedName(product, locale)}</h1>
-        <div className="mt-5 hidden lg:block">
-          <PriceTag product={product} size="lg" className="text-3xl" />
+        <p className="text-xs font-medium text-oxford/55 lg:hidden">{categoryLabel}</p>
+        <p className="hidden w-fit rounded-full bg-[#F3EFE4] px-3 py-1 text-xs font-medium text-oxford/70 lg:inline-flex">{categoryLabel}</p>
+        <h1 className="mt-2 font-heading text-[1.65rem] font-bold leading-[1.25] text-oxford sm:text-3xl lg:text-[2.15rem]">{localizedName(product, locale)}</h1>
+        <div className="mt-4 hidden items-center gap-3 lg:flex">
+          <span className="font-heading text-[2rem] font-bold leading-none text-oxford">{formatPrice(sale)}</span>
+          {saved > 0 ? (
+            <>
+              <span className="text-lg text-oxford/35 line-through">{formatPrice(listPrice)}</span>
+              <span className="rounded-full bg-[#F6E3A1] px-2.5 py-1 text-xs font-bold text-oxford">
+                {locale === "ar" ? `وفر ${formatPrice(saved)}` : `Save ${formatPrice(saved)}`}
+              </span>
+            </>
+          ) : null}
         </div>
-        {customizable && story ? (
-          <p className="mt-6 hidden whitespace-pre-wrap text-lg leading-8 text-oxford/75 lg:block">{story}</p>
+        {story ? (
+          <p className="mt-5 hidden whitespace-pre-wrap text-[15px] leading-7 text-oxford/70 lg:block">{story}</p>
         ) : null}
       </div>
       <div className={`order-2 min-w-0 lg:col-start-2 lg:row-span-2 ${step === "checkout" ? "hidden" : ""}`}>
@@ -172,7 +190,10 @@ export function ProductWorkspace({ product }: { product: Product }) {
           <div key="product" className="panel-swap-in">
             {customizable ? (
             <div>
-              <p className="mb-3 text-sm font-medium lg:text-base">{locale === "ar" ? options.label.ar : options.label.en}</p>
+              <p className="mb-4 hidden items-center gap-2 font-heading text-lg text-oxford lg:flex">
+                {locale === "ar" ? "تخصيص هديتك" : "Personalize your gift"}
+              </p>
+              <p className="mb-3 text-sm font-medium lg:text-[15px]">{locale === "ar" ? options.label.ar : options.label.en}</p>
               <div className="flex flex-wrap gap-2">
                 {colors.map((color) => {
                   const photo = optionPreview(product, color);
@@ -196,10 +217,9 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 })}
               </div>
             </div>
-            ) : story || specs.length ? (
+            ) : specs.length ? (
               <div className="hidden lg:block">
-                <p className="font-heading text-2xl text-oxford">{locale === "ar" ? "التفاصيل" : "Details"}</p>
-                {story ? <p className="mt-4 whitespace-pre-wrap text-lg leading-8 text-oxford/80">{story}</p> : null}
+                <p className="font-heading text-xl text-oxford">{locale === "ar" ? "التفاصيل" : "Details"}</p>
                 {specs.length ? (
                   <ul className="mt-6 overflow-hidden rounded-[20px] bg-cream">
                     {specs.map((point) => (
@@ -212,8 +232,8 @@ export function ProductWorkspace({ product }: { product: Product }) {
               </div>
             ) : null}
 
-            <div className="mt-5 lg:mt-8">
-              <p className="mb-2 text-sm font-medium lg:text-base">{t("quantity")}</p>
+            <div className="mt-5 lg:hidden">
+              <p className="mb-2 text-sm font-medium">{t("quantity")}</p>
               <div dir="ltr" className="flex items-center gap-3">
                 <button type="button" className="icon-circle size-10" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
                   −
@@ -299,7 +319,8 @@ export function ProductWorkspace({ product }: { product: Product }) {
               </div>
             ) : null}
 
-            <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-oxford/10 bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+            <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-oxford/10 bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none lg:mt-8">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <button
                 type="button"
                 disabled={cartBusy}
@@ -312,10 +333,20 @@ export function ProductWorkspace({ product }: { product: Product }) {
                     });
                   });
                 }}
-                className="btn-press mt-0 w-full sm:mt-8"
+                className="btn-press mt-0 w-full lg:flex-1"
               >
-                {cartBusy ? "…" : t("checkoutNow")}
+                {cartBusy ? "…" : `${t("checkoutNow")} — ${formatPrice(sale * quantity)}`}
               </button>
+              <div dir="ltr" className="hidden h-12 shrink-0 items-center gap-1 rounded-full bg-cream px-2 lg:flex">
+                <button type="button" className="grid size-9 place-items-center text-lg text-oxford" onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label={t("quantity")}>
+                  −
+                </button>
+                <span className="w-6 text-center text-base font-semibold">{quantity}</span>
+                <button type="button" className="grid size-9 place-items-center text-lg text-oxford" onClick={() => setQuantity(quantity + 1)} aria-label={t("quantity")}>
+                  +
+                </button>
+              </div>
+              </div>
               <button
                 type="button"
                 disabled={cartBusy}
@@ -336,6 +367,18 @@ export function ProductWorkspace({ product }: { product: Product }) {
         )}
       </aside>
       </div>
+      {customizable && specs.length && step === "product" ? (
+        <section className="mt-12 hidden border-t border-oxford/10 pt-8 lg:block">
+          <h2 className="font-heading text-xl text-oxford">{locale === "ar" ? "تفاصيل المنتج" : "Product details"}</h2>
+          <dl className="mt-4">
+            {specs.map((point) => (
+              <div key={point} className="border-b border-oxford/8 py-4 text-[15px] last:border-b-0">
+                <dd className="text-oxford">{point}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -346,6 +389,7 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
+  const [ratio, setRatio] = useState(1);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -378,30 +422,11 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
   const arrowClass =
     "absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/15 text-white/85 opacity-75 transition hover:bg-black/25 hover:opacity-100";
 
-  const thumbs = images.length > 1 ? (
-    <div className="hidden max-h-[640px] w-[4.75rem] shrink-0 flex-col gap-3 overflow-y-auto lg:flex">
-      {images.map((src, index) => (
-        <button
-          key={`rail-${src}-${index}`}
-          type="button"
-          onClick={() => goTo(index, index >= active ? 1 : -1)}
-          className={`relative aspect-square w-full overflow-hidden rounded-2xl bg-chip ring-2 transition ${
-            active === index ? "ring-oxford" : "ring-transparent hover:ring-oxford/30"
-          }`}
-          aria-label={`${name} ${index + 1}`}
-        >
-          <Image src={src} alt="" fill className="object-cover" sizes="76px" />
-        </button>
-      ))}
-    </div>
-  ) : null;
-
   return (
     <div className="space-y-3">
-      <div className="lg:flex lg:items-start lg:gap-4">
-      {thumbs}
       <div
-        className="relative aspect-square min-w-0 flex-1 touch-pan-y overflow-hidden rounded-[1.8rem] bg-chip lg:aspect-[4/5] lg:min-h-[520px] lg:rounded-[28px]"
+        className="relative touch-pan-y overflow-hidden rounded-[1.4rem] bg-chip lg:rounded-[24px]"
+        style={{ aspectRatio: ratio }}
         onPointerDown={(event) => {
           if (event.pointerType === "mouse" && event.button !== 0) return;
           pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -435,6 +460,11 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
               fill
               priority={index === 0}
               className={`object-contain ${isActive ? "z-[1]" : "z-0"} ${motion} ${parked}`}
+              onLoad={(event) => {
+                if (!isActive) return;
+                const node = event.currentTarget;
+                if (node.naturalWidth && node.naturalHeight) setRatio(node.naturalWidth / node.naturalHeight);
+              }}
               sizes="(min-width: 1024px) 36rem, 100vw"
             />
           );
@@ -450,7 +480,23 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
           </>
         ) : null}
       </div>
-      </div>
+      {images.length > 1 ? (
+        <div className="hidden gap-3 lg:flex">
+          {images.map((src, index) => (
+            <button
+              key={`desk-${src}-${index}`}
+              type="button"
+              onClick={() => goTo(index, index >= active ? 1 : -1)}
+              className={`relative h-24 w-28 shrink-0 overflow-hidden rounded-2xl bg-chip ring-2 transition ${
+                active === index ? "ring-oxford" : "ring-transparent hover:ring-oxford/25"
+              }`}
+              aria-label={`${name} ${index + 1}`}
+            >
+              <Image src={src} alt="" fill className="object-cover" sizes="180px" />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div dir="ltr" className="flex items-center justify-between gap-3 lg:hidden">
         <div className="shrink-0 rounded-2xl bg-[#FBF5E6] px-3 py-2">
           <PriceTag product={product} size="lg" />
