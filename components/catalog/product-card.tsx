@@ -111,6 +111,10 @@ export function ProductCard({
   thumbRounded = false,
   compact = false,
   denseMobile = false,
+  cardBackground,
+  cardText,
+  buttonBackground,
+  buttonText,
 }: {
   product: Product;
   layout?: "grid" | "list";
@@ -118,9 +122,13 @@ export function ProductCard({
   thumbRounded?: boolean;
   compact?: boolean;
   denseMobile?: boolean;
+  cardBackground?: string;
+  cardText?: string;
+  buttonBackground?: string;
+  buttonText?: string;
 }) {
   const cardRadius = cardRounded ? "rounded-[16px]" : "rounded-[12px]";
-  const thumbRadius = thumbRounded ? "rounded-[10px]" : "rounded-[8px]";
+  const thumbRadius = thumbRounded ? "overflow-hidden rounded-[18px]" : "overflow-hidden";
   const router = useRouter();
   const { locale, t } = useI18n();
   const { site } = useEdit();
@@ -201,9 +209,15 @@ export function ProductCard({
   return (
     <article
       className={`group flex h-full flex-col shadow-sm transition duration-300 hover:shadow-xl ${
-        compact ? "bg-cream p-2 ring-1 ring-oxford/8 sm:p-2.5" : denseMobile ? "bg-white p-2 sm:p-4" : "bg-white p-3 sm:p-4"
-      } ${cardRadius} ${pressed ? "scale-[0.97]" : ""}`}
+        cardBackground ? "" : compact ? "bg-cream ring-1 ring-oxford/8" : "bg-white"
+      } ${compact ? "p-2 sm:p-2.5" : denseMobile ? "p-2 sm:p-4" : "p-3 sm:p-4"} ${cardRadius} ${pressed ? "scale-[0.97]" : ""}`}
+      style={{ background: cardBackground || undefined, color: cardText || undefined }}
     >
+      {categoryLabel || product.category ? (
+        <p className="mb-2 font-heading text-[12px] font-medium leading-none text-current/60">
+          {categoryLabel || product.category}
+        </p>
+      ) : null}
       <div className={`relative bg-chip ${thumbRadius} ${compact ? "mb-2" : denseMobile ? "mb-2 sm:mb-4" : "mb-4"}`}>
         <Link href={`/product/${product.slug}`} onClick={pulse} className="absolute inset-0 z-[1]" aria-label={name} />
         <CardPhotos
@@ -211,28 +225,11 @@ export function ProductCard({
           alt={name}
           frameClass={compact ? "aspect-square" : denseMobile ? "aspect-square sm:aspect-[4/5]" : "aspect-[4/5]"}
         />
-        <span
-          className={`pointer-events-none absolute start-2 top-2 z-[2] rounded bg-white/92 font-bold tracking-[0.14em] text-oxford uppercase shadow-sm ${
-            compact ? "px-1.5 py-0.5 text-[9px]" : "start-3 top-3 px-2.5 py-1 text-[10px]"
-          }`}
-        >
-          {categoryLabel || product.category}
-        </span>
       </div>
       <Link href={`/product/${product.slug}`} onClick={pulse} className="flex flex-1 flex-col justify-between">
         <div>
-          {compact || denseMobile ? null : (
-            <p className="mb-1 text-[10px] font-bold tracking-[0.16em] text-oxford/40 uppercase">
-              {categoryLabel || product.category}
-            </p>
-          )}
-          {denseMobile && !compact ? (
-            <p className="mb-1 hidden text-[10px] font-bold tracking-[0.16em] text-oxford/40 uppercase sm:block">
-              {categoryLabel || product.category}
-            </p>
-          ) : null}
           <h3
-            className={`font-heading leading-snug text-oxford ${
+            className={`font-heading leading-snug ${cardText ? "" : "text-oxford"} ${
               compact
                 ? "line-clamp-2 min-h-[2.1em] text-[13px] sm:text-sm"
                 : denseMobile
@@ -243,7 +240,7 @@ export function ProductCard({
             {name}
           </h3>
           {compact ? null : (
-            <p className={`mt-1 line-clamp-1 text-[13px] text-muted-foreground ${denseMobile ? "hidden min-h-[1.25rem] sm:block" : "min-h-[1.25rem]"}`}>{tagline}</p>
+            <p className={`mt-1 line-clamp-1 text-[13px] ${cardText ? "text-current/70" : "text-muted-foreground"} ${denseMobile ? "hidden min-h-[1.25rem] sm:block" : "min-h-[1.25rem]"}`}>{tagline}</p>
           )}
         </div>
         <div
@@ -270,9 +267,12 @@ export function ProductCard({
       </Link>
       <button
         type="button"
-        className={`mt-2 flex w-full flex-wrap items-center justify-center gap-1.5 bg-cream px-2 py-2 text-center font-semibold leading-tight text-foreground transition-all group-hover:bg-foreground group-hover:text-background ${
+        className={`mt-2 flex w-full flex-wrap items-center justify-center gap-1.5 px-2 py-2 text-center font-semibold leading-tight transition-all ${
+          buttonBackground ? "" : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
+        } ${
           compact ? "rounded-[10px] text-[11px] sm:text-xs" : denseMobile ? "rounded-[10px] py-1.5 text-[11px] sm:mt-3 sm:rounded-[12px] sm:px-3 sm:py-2.5 sm:text-sm" : "mt-3 rounded-[12px] px-3 py-2.5 text-xs sm:text-sm"
         }`}
+        style={buttonBackground || buttonText ? { background: buttonBackground, color: buttonText } : undefined}
         onClick={onPlus}
       >
         {customizable ? <PencilLine className={compact ? "size-3.5" : "size-4"} /> : <Plus className={compact ? "size-3.5" : "size-4"} />}

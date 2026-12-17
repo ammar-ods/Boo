@@ -49,6 +49,10 @@ export type SectionStyle = {
   cardsPerRow?: number;
   cardsPerRowMobile?: number;
   cardsInset?: number;
+  cardBackground?: string;
+  cardText?: string;
+  cardButtonBackground?: string;
+  cardButtonText?: string;
   overlayEnabled?: boolean;
   overlayColor?: string;
   overlayOpacity?: number;

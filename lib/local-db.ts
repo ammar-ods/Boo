@@ -427,6 +427,16 @@ export async function getLiveCatalog() {
   return (await getCatalog()).filter((product) => !product.archived && !RETIRED_SLUGS.has(product.slug));
 }
 
+export async function productCountsByCategory() {
+  const counts: Record<string, number> = {};
+  for (const product of await getLiveCatalog()) {
+    const id = normalizeCategoryId(product.category);
+    if (!id) continue;
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   const take = Math.max(1, Math.min(24, limit));
   if (!useSupabase()) return (await getLiveCatalog()).slice(0, take);

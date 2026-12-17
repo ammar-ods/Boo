@@ -116,6 +116,10 @@ export function PageProducts({
                 cardRounded={cardRounded}
                 thumbRounded={thumbRounded}
                 compact={(section.style.cardsPerRow ?? 4) >= 5}
+                cardBackground={section.style.cardBackground}
+                cardText={section.style.cardText}
+                buttonBackground={section.style.cardButtonBackground}
+                buttonText={section.style.cardButtonText}
               />
             </div>
           ))}
@@ -164,6 +168,10 @@ export function PageProducts({
             cardsPerRow={section.style.cardsPerRow ?? 4}
             cardsPerRowMobile={section.style.cardsPerRowMobile ?? 2}
             cardsInset={section.style.cardsInset}
+            cardBackground={section.style.cardBackground}
+            cardText={section.style.cardText}
+            buttonBackground={section.style.cardButtonBackground}
+            buttonText={section.style.cardButtonText}
           />
         )}
       </div>

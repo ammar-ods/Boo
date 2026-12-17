@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
+import { normalizeCategoryId } from "@/lib/products";
 import { linkablePages, normalizeNavHref, pick, type CatalogSection } from "@/lib/site";
 import { isCustomSectionIcon, SECTION_ICONS, SectionGlyph } from "@/components/home/section-icons";
 
@@ -44,7 +45,13 @@ function pageForCard(section: CatalogSection, pages: ReturnType<typeof linkableP
   );
 }
 
-export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
+export function ShopSectionsGrid({
+  embedded = false,
+  categoryCounts = {},
+}: {
+  embedded?: boolean;
+  categoryCounts?: Record<string, number>;
+}) {
   const { site, editing, setChrome } = useEdit();
   const { locale } = useI18n();
   const [pageSlug, setPageSlug] = useState("");
@@ -189,6 +196,30 @@ export function ShopSectionsGrid({ embedded = false }: { embedded?: boolean }) {
             <span className="w-full px-1.5 font-heading text-balance break-words text-[13px] font-bold leading-tight text-oxford transition-colors group-hover:text-[#C59B27] sm:px-0 sm:text-[18px] sm:leading-7">
               {pick(title, locale)}
             </span>
+            {(() => {
+              const count =
+                categoryCounts[normalizeCategoryId(section.id)] ??
+                categoryCounts[normalizeCategoryId(page?.slug)] ??
+                0;
+              if (!count) return null;
+              const label =
+                locale === "ar"
+                  ? count === 1
+                    ? "منتج واحد"
+                    : count === 2
+                      ? "منتجان"
+                      : count < 11
+                        ? `${count} منتجات`
+                        : `${count} منتج`
+                  : count === 1
+                    ? "1 product"
+                    : `${count} products`;
+              return (
+                <span className="mt-1 font-heading text-[11px] font-medium leading-none text-oxford/45 sm:text-[12px]">
+                  {label}
+                </span>
+              );
+            })()}
             {editing ? (
               <div className="mt-2 flex items-center justify-between gap-2" onClick={(event) => event.stopPropagation()}>
                 <label className="flex items-center gap-1 text-[11px] text-oxford/55">

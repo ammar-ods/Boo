@@ -568,6 +568,28 @@ function ProductCardsLayout({
       <p className="text-[11px] leading-relaxed text-oxford/50">
         Space from the screen edge. Lower it to give the row more room when you add more cards.
       </p>
+      <div className="grid grid-cols-2 gap-2">
+        <ColorField
+          label="Card"
+          value={section.style.cardBackground || "#ffffff"}
+          onChange={(cardBackground) => patch(section.id, { style: { cardBackground } })}
+        />
+        <ColorField
+          label="Card text"
+          value={section.style.cardText || "#0a2540"}
+          onChange={(cardText) => patch(section.id, { style: { cardText } })}
+        />
+        <ColorField
+          label="Button"
+          value={section.style.cardButtonBackground || "#f6f3ea"}
+          onChange={(cardButtonBackground) => patch(section.id, { style: { cardButtonBackground } })}
+        />
+        <ColorField
+          label="Button text"
+          value={section.style.cardButtonText || "#121214"}
+          onChange={(cardButtonText) => patch(section.id, { style: { cardButtonText } })}
+        />
+      </div>
     </Group>
   );
 }

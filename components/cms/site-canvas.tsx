@@ -41,7 +41,15 @@ const SectionTypeMenu = dynamic(
 
 const CATALOG_CARDS = "catalog-cards";
 
-export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bundles?: Bundle[] }) {
+export function SiteCanvas({
+  products,
+  bundles = [],
+  categoryCounts = {},
+}: {
+  products: Product[];
+  bundles?: Bundle[];
+  categoryCounts?: Record<string, number>;
+}) {
   const { editing, selectedId, setSelectedId, patchSection, moveSection, removeSection, addSection, pageSections, pageKey } =
     useEdit();
   const { locale } = useI18n();
@@ -93,7 +101,7 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
               setSelectedId(CATALOG_CARDS);
             }}
           >
-            <ShopSectionsGrid />
+            <ShopSectionsGrid categoryCounts={categoryCounts} />
           </div>
         ) : null}
         <div
@@ -187,6 +195,7 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
             section={section}
             products={products}
             bundles={bundles}
+            categoryCounts={categoryCounts}
             locale={locale}
             index={visible.indexOf(section)}
             priority={section.id === firstBannerId}
@@ -203,7 +212,7 @@ export function SiteCanvas({ products, bundles = [] }: { products: Product[]; bu
             setSelectedId(CATALOG_CARDS);
           }}
         >
-          <ShopSectionsGrid />
+          <ShopSectionsGrid categoryCounts={categoryCounts} />
         </div>
       ) : null}
         {visible.length === 0 ? (
@@ -408,6 +417,7 @@ function SectionView({
   section,
   products,
   bundles,
+  categoryCounts = {},
   locale,
   index = 0,
   priority = false,
@@ -415,6 +425,7 @@ function SectionView({
   section: SiteSection;
   products: Product[];
   bundles: Bundle[];
+  categoryCounts?: Record<string, number>;
   locale: string;
   index?: number;
   priority?: boolean;
@@ -678,7 +689,7 @@ function SectionView({
             </div>
           ) : null}
         </div>
-        <ShopSectionsGrid embedded />
+        <ShopSectionsGrid embedded categoryCounts={categoryCounts} />
       </SectionShell>
     );
   }

@@ -47,6 +47,10 @@ export function ProductGrid({
   cardsPerRow,
   cardsPerRowMobile,
   cardsInset,
+  cardBackground,
+  cardText,
+  buttonBackground,
+  buttonText,
 }: {
   products: Product[];
   initialCategory?: ProductCategory;
@@ -58,6 +62,10 @@ export function ProductGrid({
   cardsPerRow?: number;
   cardsPerRowMobile?: number;
   cardsInset?: number;
+  cardBackground?: string;
+  cardText?: string;
+  buttonBackground?: string;
+  buttonText?: string;
 }) {
   const [inStock, setInStock] = useState(false);
   const { t, locale } = useI18n();
@@ -154,6 +162,10 @@ export function ProductGrid({
           cardRounded={cardRounded}
           thumbRounded={thumbRounded}
           denseMobile={!compact}
+          cardBackground={cardBackground}
+          cardText={cardText}
+          buttonBackground={buttonBackground}
+          buttonText={buttonText}
         />
       ))}
     </div>
@@ -174,6 +186,10 @@ export function ProductGrid({
             cardRounded={cardRounded}
             thumbRounded={thumbRounded}
             compact={(cardsPerRow ?? 4) >= 5}
+            cardBackground={cardBackground}
+            cardText={cardText}
+            buttonBackground={buttonBackground}
+            buttonText={buttonText}
           />
         ))}
       </div>
