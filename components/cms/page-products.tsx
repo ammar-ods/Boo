@@ -8,7 +8,7 @@ import { ShopFilterBar } from "@/components/shop/shop-filter-bar";
 import { ShopRail } from "@/components/shop/shop-sidebar";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
-import { localizedName, productThumbnail, type Product } from "@/lib/products";
+import { localizedName, normalizeCategoryId, productThumbnail, type Product } from "@/lib/products";
 import type { SiteSection } from "@/lib/site";
 
 let catalogRequest: Promise<Product[]> | null = null;
@@ -58,14 +58,30 @@ export function PageProducts({
   const [pick, setPick] = useState("");
   const slugs = section.content.productSlugs ?? [];
   const isHome = !pageKey || pageKey === "home";
-  const selected = useMemo(() => {
-    if (slugs.length) {
-      return slugs.map((slug) => products.find((product) => product.slug === slug)).filter(Boolean) as Product[];
-    }
-    return isHome ? products.filter((product) => !product.archived).slice(0, 8) : [];
-  }, [isHome, products, slugs]);
-  const selectedSlugs = selected.map((product) => product.slug);
   const catalog = useAdminCatalog(products, editing);
+  const pool = editing ? catalog.products : products;
+  const categoryId = isHome ? "" : pageKey || "";
+  const selected = useMemo(() => {
+    const live = pool.filter((product) => !product.archived);
+    const inCategory = categoryId
+      ? live.filter((product) => normalizeCategoryId(product.category) === categoryId)
+      : [];
+    const manual = slugs
+      .map((slug) => live.find((product) => product.slug === slug))
+      .filter((product): product is Product => Boolean(product));
+    if (categoryId) {
+      const seen = new Set(inCategory.map((product) => product.slug));
+      return [...inCategory, ...manual.filter((product) => !seen.has(product.slug))];
+    }
+    if (manual.length) return manual;
+    return isHome ? live.slice(0, 8) : [];
+  }, [categoryId, isHome, pool, slugs]);
+  const categorySlugs = new Set(
+    categoryId
+      ? selected.filter((product) => normalizeCategoryId(product.category) === categoryId).map((product) => product.slug)
+      : [],
+  );
+  const selectedSlugs = selected.map((product) => product.slug);
   const available = catalog.products.filter((product) => !product.archived && !selectedSlugs.includes(product.slug));
   const cardRounded = Boolean(section.style.cardRounded);
   const thumbRounded = Boolean(section.style.imageRounded);
@@ -81,6 +97,7 @@ export function PageProducts({
         <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
           {selected.map((product) => (
             <div key={product.slug} className="relative">
+              {categorySlugs.has(product.slug) ? null : (
               <button
                 type="button"
                 className="absolute end-2 top-2 z-20 grid size-8 place-items-center rounded-full bg-white text-red-700 shadow ring-1 ring-oxford/10"
@@ -88,11 +105,12 @@ export function PageProducts({
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
-                  setSlugs(selectedSlugs.filter((slug) => slug !== product.slug));
+                  setSlugs(slugs.filter((slug) => slug !== product.slug));
                 }}
               >
                 <Trash2 className="size-3.5" />
               </button>
+              )}
               <ProductCard product={product} cardRounded={cardRounded} thumbRounded={thumbRounded} />
             </div>
           ))}
@@ -116,7 +134,7 @@ export function PageProducts({
                 disabled={!pick}
                 onClick={() => {
                   if (!pick) return;
-                  setSlugs([...selectedSlugs, pick]);
+                  setSlugs([...slugs, pick]);
                   setPick("");
                 }}
               >
@@ -151,17 +169,26 @@ export function ProductShelfEditor({
   section,
   products,
   patch,
+  automaticCategory = false,
 }: {
   section: SiteSection;
   products: Product[];
   patch: ReturnType<typeof useEdit>["patchSection"];
+  automaticCategory?: boolean;
 }) {
   const { locale } = useI18n();
+  const { pageKey } = useEdit();
   const stored = section.content.productSlugs ?? [];
   const catalog = useAdminCatalog(products, true);
   const live = catalog.products.filter((product) => !product.archived);
-  const slugs = stored;
-  const available = live.filter((product) => !slugs.includes(product.slug));
+  const categoryId = automaticCategory && pageKey && pageKey !== "home" ? pageKey : "";
+  const automatic = categoryId
+    ? live.filter((product) => normalizeCategoryId(product.category) === categoryId)
+    : [];
+  const slugs = stored.filter((slug) => !automatic.some((product) => product.slug === slug));
+  const available = live.filter(
+    (product) => !slugs.includes(product.slug) && !automatic.some((item) => item.slug === product.slug),
+  );
 
   function setSlugs(productSlugs: string[]) {
     patch(section.id, { content: { productSlugs } });
@@ -188,7 +215,25 @@ export function ProductShelfEditor({
           onChange={(event) => patch(section.id, { style: { imageRounded: event.target.checked } })}
         />
       </label>
-      {slugs.length === 0 ? <p className="text-xs text-oxford/50">No products in this section yet.</p> : null}
+      {automatic.length === 0 && slugs.length === 0 ? (
+        <p className="text-xs text-oxford/50">
+          {categoryId ? "Products assigned to this category appear here." : "No products in this section yet."}
+        </p>
+      ) : null}
+      {automatic.map((product) => (
+        <div key={product.slug} className="flex items-center gap-2 rounded-xl bg-cream/80 p-2">
+          {productThumbnail(product) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={productThumbnail(product)} alt="" className="size-12 object-cover" />
+          ) : (
+            <div className="size-12 bg-transparent" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-oxford">{localizedName(product, locale)}</p>
+            <p className="text-[11px] text-oxford/45">From this category</p>
+          </div>
+        </div>
+      ))}
       {slugs.map((slug, index) => {
         const product = catalog.products.find((item) => item.slug === slug);
         if (!product) return null;

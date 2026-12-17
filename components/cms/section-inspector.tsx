@@ -446,7 +446,7 @@ function MediaTab({
   products?: Product[];
 }) {
   if (section.type === "products") {
-    return <ProductShelfEditor section={section} products={products} patch={patch} />;
+    return <ProductShelfEditor section={section} products={products} patch={patch} automaticCategory />;
   }
   if (section.type === "suggestions") {
     return (

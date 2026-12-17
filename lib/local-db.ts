@@ -455,6 +455,12 @@ function liveProduct(product: Product) {
   return !product.archived && !RETIRED_SLUGS.has(product.slug);
 }
 
+export async function getProductsByCategory(category: string): Promise<Product[]> {
+  const id = normalizeCategoryId(category);
+  if (!id) return [];
+  return (await getLiveCatalog()).filter((product) => normalizeCategoryId(product.category) === id);
+}
+
 export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
   const unique = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))];
   if (!unique.length) return [];

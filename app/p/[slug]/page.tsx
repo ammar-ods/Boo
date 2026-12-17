@@ -31,7 +31,9 @@ export default async function CmsPageView({
   const page = site.pages.find((item) => item.slug === slug);
   if (!page?.visible && !(await adminSession())) notFound();
   const bundles = await getBundles();
-  const products = await productsForSections(page?.sections ?? [], bundles);
+  const sections = page?.sections ?? [];
+  const category = sections.some((section) => section.visible !== false && section.type === "products") ? slug : undefined;
+  const products = await productsForSections(sections, bundles, category);
   return (
     <>
       <EnsureCmsPage slug={slug} />

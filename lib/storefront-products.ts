@@ -1,5 +1,5 @@
 import type { Bundle } from "@/lib/bundles";
-import { getFeaturedProducts, getProductsBySlugs } from "@/lib/local-db";
+import { getFeaturedProducts, getProductsByCategory, getProductsBySlugs } from "@/lib/local-db";
 import type { SiteSection } from "@/lib/site";
 
 const SHELF_SIZE = 8;
@@ -33,15 +33,16 @@ function needsOpenShelf(sections: SiteSection[]) {
   );
 }
 
-export async function productsForSections(sections: SiteSection[], bundles: Bundle[] = []) {
+export async function productsForSections(sections: SiteSection[], bundles: Bundle[] = [], category?: string) {
   const slugs = slugsOnDisplay(sections, bundles);
-  const [chosen, featured] = await Promise.all([
+  const [chosen, featured, inCategory] = await Promise.all([
     getProductsBySlugs(slugs),
-    needsOpenShelf(sections) ? getFeaturedProducts(SHELF_SIZE) : Promise.resolve([]),
+    needsOpenShelf(sections) && !category ? getFeaturedProducts(SHELF_SIZE) : Promise.resolve([]),
+    category ? getProductsByCategory(category) : Promise.resolve([]),
   ]);
   const seen = new Set<string>();
   const products = [];
-  for (const product of [...featured, ...chosen]) {
+  for (const product of [...inCategory, ...featured, ...chosen]) {
     if (seen.has(product.slug)) continue;
     seen.add(product.slug);
     products.push(product);
