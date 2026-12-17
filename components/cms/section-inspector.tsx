@@ -562,9 +562,12 @@ function ProductCardsLayout({
       </div>
       <NumberField
         label="Side margin"
-        value={section.style.cardsInset ?? 0}
+        value={section.style.cardsInset ?? 32}
         onChange={(cardsInset) => patch(section.id, { style: { cardsInset: Math.max(0, cardsInset) } })}
       />
+      <p className="text-[11px] leading-relaxed text-oxford/50">
+        Space from the screen edge. Lower it to give the row more room when you add more cards.
+      </p>
     </Group>
   );
 }

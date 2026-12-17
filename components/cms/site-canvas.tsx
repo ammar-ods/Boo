@@ -684,10 +684,11 @@ function SectionView({
   }
 
   if (section.type === "products") {
+    const side = Math.max(0, Math.round(section.style.cardsInset ?? 32));
     return (
       <SectionShell section={section} index={index}>
-        <div id="creations">
-          <div className="cms-copy text-start">
+        <div id="creations" style={{ ["--product-cards-pad" as string]: `${side}px` }}>
+          <div className="product-section-copy text-start">
             {text("title", "font-heading", "h2")}
             {text("body", "mt-2 text-muted-foreground")}
           </div>

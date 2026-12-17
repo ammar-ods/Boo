@@ -24,13 +24,15 @@ export function productCardGridProps(style?: {
 }) {
   const columns = Math.min(8, Math.max(1, Math.round(style?.cardsPerRow ?? 4) || 4));
   const mobile = Math.min(4, Math.max(1, Math.round(style?.cardsPerRowMobile ?? 2) || 2));
-  const pad = Math.max(0, Math.round(style?.cardsInset ?? 0) || 0);
+  const pad = Math.max(0, Math.round(style?.cardsInset ?? 32));
+  const gap = columns >= 7 ? 12 : columns >= 5 ? 16 : 24;
   return {
     className: "product-card-grid",
     style: {
       ["--product-cards" as string]: String(columns),
       ["--product-cards-mobile" as string]: String(mobile),
       ["--product-cards-pad" as string]: `${pad}px`,
+      ["--product-cards-gap" as string]: `${gap}px`,
     },
   };
 }
@@ -171,6 +173,7 @@ export function ProductGrid({
             layout={layout}
             cardRounded={cardRounded}
             thumbRounded={thumbRounded}
+            compact={(cardsPerRow ?? 4) >= 5}
           />
         ))}
       </div>

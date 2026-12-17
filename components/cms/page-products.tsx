@@ -111,7 +111,12 @@ export function PageProducts({
                 <Trash2 className="size-3.5" />
               </button>
               )}
-              <ProductCard product={product} cardRounded={cardRounded} thumbRounded={thumbRounded} />
+              <ProductCard
+                product={product}
+                cardRounded={cardRounded}
+                thumbRounded={thumbRounded}
+                compact={(section.style.cardsPerRow ?? 4) >= 5}
+              />
             </div>
           ))}
           <div className="flex min-h-[180px] flex-col justify-center rounded-xl border-2 border-dashed border-oxford/20 bg-white/40 p-3 sm:min-h-[280px] sm:p-4">
@@ -158,13 +163,13 @@ export function PageProducts({
             thumbRounded={thumbRounded}
             cardsPerRow={section.style.cardsPerRow ?? 4}
             cardsPerRowMobile={section.style.cardsPerRowMobile ?? 2}
-            cardsInset={section.style.cardsInset ?? 0}
+            cardsInset={section.style.cardsInset}
           />
         )}
       </div>
   );
 
-  if (isHome) return <div className="cms-copy">{body}</div>;
+  if (isHome) return body;
   return <ShopRail>{body}</ShopRail>;
 }
 
