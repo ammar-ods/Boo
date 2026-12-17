@@ -165,9 +165,17 @@ export function ProductWorkspace({ product }: { product: Product }) {
         />
       </div>
 
+      <div className={`order-3 min-w-0 lg:col-start-1 ${step === "checkout" ? "lg:col-span-2" : ""}`}>
+      {specs.length && step === "product" ? (
+        <ul className="mb-4 list-disc space-y-1.5 ps-5 text-[15px] leading-7 text-oxford">
+          {specs.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      ) : null}
       <aside
         ref={detailsRef}
-        className={`order-3 scroll-mt-28 surface-card p-4 sm:p-6 lg:col-start-1 lg:p-8 ${step === "checkout" ? "lg:col-span-2" : ""}`}
+        className="scroll-mt-28 surface-card p-4 sm:p-6 lg:p-8"
       >
         {step === "checkout" ? (
           <div key="checkout" className="panel-swap-in">
@@ -175,7 +183,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
           </div>
         ) : (
           <div key="product" className="panel-swap-in">
-            {customizable ? (
+            {customizable && colors.length ? (
             <div>
               {story ? <p className="mb-5 whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
               <p className="mb-4 hidden items-center gap-2 font-heading text-lg text-oxford lg:flex">
@@ -205,17 +213,8 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 })}
               </div>
             </div>
-            ) : story || specs.length ? (
-              <div>
-                {story ? <p className="whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
-                {specs.length ? (
-                  <ul className={`space-y-2 ${story ? "mt-4 border-t border-oxford/8 pt-4" : ""}`}>
-                    {specs.map((point) => (
-                      <li key={point} className="text-[15px] leading-7 text-oxford">{point}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
+            ) : story ? (
+              <p className="whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p>
             ) : null}
 
             <div className="mt-5 lg:hidden">
@@ -353,18 +352,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
         )}
       </aside>
       </div>
-      {customizable && specs.length && step === "product" ? (
-        <section className="mt-12 hidden border-t border-oxford/10 pt-8 lg:block">
-          <h2 className="font-heading text-xl text-oxford">{locale === "ar" ? "تفاصيل المنتج" : "Product details"}</h2>
-          <dl className="mt-4">
-            {specs.map((point) => (
-              <div key={point} className="border-b border-oxford/8 py-4 text-[15px] last:border-b-0">
-                <dd className="text-oxford">{point}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
+      </div>
     </div>
   );
 }

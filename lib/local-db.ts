@@ -143,7 +143,7 @@ function rowToProduct(row: Record<string, unknown>): Product {
     ? (row.materials as string[])
     : Array.isArray(bounds.materials)
       ? bounds.materials
-      : [];
+      : null;
   const mockup = String(row.base_image_url ?? row.mockup ?? "");
   const overlay = row.overlay_image_url ? String(row.overlay_image_url) : null;
   const wrapPreview = Boolean(bounds.wrapPreview);
@@ -196,17 +196,17 @@ function rowToProduct(row: Record<string, unknown>): Product {
           .filter((point) => point.ar || point.en)
       : seed?.specPoints,
     is_laser_cut: Boolean(row.is_laser_cut),
-    materials: materials.length ? materials : seed?.materials ?? ["Standard"],
+    materials: materials ?? seed?.materials ?? [],
     colors: Array.isArray(bounds.colors)
       ? bounds.colors
       : Array.isArray(row.colors)
         ? (row.colors as string[])
-        : seed?.colors ?? materials,
+        : seed?.colors ?? materials ?? [],
     optionLabel: {
       ar: String(bounds.optionLabel?.ar ?? seed?.optionLabel?.ar ?? "اللون"),
       en: String(bounds.optionLabel?.en ?? seed?.optionLabel?.en ?? "Color"),
     },
-    optionChoices: Array.isArray(bounds.optionChoices) && bounds.optionChoices.length
+    optionChoices: Array.isArray(bounds.optionChoices)
       ? bounds.optionChoices.map(String).filter(Boolean)
       : undefined,
     optionImages:
@@ -215,7 +215,7 @@ function rowToProduct(row: Record<string, unknown>): Product {
             Object.entries(bounds.optionImages).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
           )
         : undefined,
-    defaultMaterial: String(row.default_material ?? bounds.defaultMaterial ?? materials[0] ?? "Standard"),
+    defaultMaterial: String(row.default_material ?? bounds.defaultMaterial ?? materials?.[0] ?? ""),
     canvasWidth: Number(row.canvas_width ?? bounds.canvasWidth ?? 800),
     canvasHeight: Number(row.canvas_height ?? bounds.canvasHeight ?? 800),
     safe_zone_bounds: {

@@ -217,19 +217,17 @@ export function optionSwatch(choice: string) {
 }
 
 export function productOptions(product: Product) {
-  const choices = (
-    product.optionChoices?.filter(Boolean).length
-      ? product.optionChoices
-      : product.colors?.length
-        ? product.colors
-        : product.materials
-  ).filter(Boolean);
+  const listed = Array.isArray(product.optionChoices)
+    ? product.optionChoices
+    : product.colors?.length
+      ? product.colors
+      : product.materials ?? [];
   return {
     label: {
       ar: product.optionLabel?.ar?.trim() || "اللون",
       en: product.optionLabel?.en?.trim() || "Color",
     },
-    choices: choices.length ? choices : ["Standard"],
+    choices: listed.map((choice) => String(choice).trim()).filter(Boolean),
   };
 }
 
@@ -414,16 +412,15 @@ export function productStory(product: Product, locale: string) {
 }
 
 export function productSpecPoints(product: Product, locale: string) {
-  if (product.specPoints?.length) {
-    return product.specPoints
-      .map((point) => (locale === "ar" ? point.ar || point.en : point.en || point.ar).trim())
-      .filter(Boolean);
-  }
-  const raw = localizedDescription(product, locale);
-  return raw
-    .split(/\n+/)
-    .map((line) => line.replace(/^[-•*]\s*/, "").trim())
+  const points = (product.specPoints ?? [])
+    .map((point) => (locale === "ar" ? point.ar || point.en : point.en || point.ar).trim())
     .filter(Boolean);
+  if (!points.length) return [];
+  const story = localizedDescription(product, locale).trim();
+  const clean = (value: string) => value.replace(/^[-•*]\s*/, "").replace(/\s+/g, " ").trim();
+  const storyLines = story.split(/\n+/).map(clean).filter(Boolean);
+  if (storyLines.length && storyLines.join("\n") === points.map(clean).join("\n")) return [];
+  return points;
 }
 
 export function productAllowsImage(product: Product) {

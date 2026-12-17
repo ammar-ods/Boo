@@ -522,32 +522,21 @@ function PriceEditor({ product }: { product?: Product }) {
 }
 
 function SpecPointsEditor({ product }: { product?: Product }) {
-  const fromPoints = product?.specPoints?.length
-    ? product.specPoints.map((point) => ({
-        id: crypto.randomUUID(),
-        en: point.en,
-        ar: point.ar,
-      }))
-    : undefined;
-  const fromText =
-    fromPoints ??
-    (() => {
-      const en = (product?.description || "").split(/\n+/).map((line) => line.replace(/^[-•*]\s*/, "").trim());
-      const ar = (product?.descriptionAr || "").split(/\n+/).map((line) => line.replace(/^[-•*]\s*/, "").trim());
-      const count = Math.max(en.length, ar.length, 1);
-      return Array.from({ length: count }, (_, index) => ({
-        id: `spec-${index}`,
-        en: en[index] || "",
-        ar: ar[index] || "",
-      }));
-    })();
-  const [rows, setRows] = useState(fromText);
+  const [rows, setRows] = useState(
+    product?.specPoints?.length
+      ? product.specPoints.map((point) => ({
+          id: crypto.randomUUID(),
+          en: point.en,
+          ar: point.ar,
+        }))
+      : [],
+  );
 
   return (
     <div className="space-y-3">
       <div>
         <p className="text-sm font-medium text-oxford">Description points</p>
-        <p className="text-xs text-muted-foreground">Material, size, finish — one point per row.</p>
+        <p className="text-xs text-muted-foreground">Optional. Leave this empty if the paragraph is enough.</p>
       </div>
       {rows.map((row, index) => (
         <div key={row.id} className="grid gap-2 rounded-2xl bg-cream p-3 sm:grid-cols-[1fr_1fr_auto]">
@@ -591,22 +580,22 @@ function SpecPointsEditor({ product }: { product?: Product }) {
 }
 
 function OptionEditor({ product }: { product?: Product }) {
-  const initial =
-    (product?.optionChoices?.length ? product.optionChoices : product?.materials ?? ["White"]).map((label) => ({
-      id: `opt-${label}-${Math.random().toString(36).slice(2, 6)}`,
-      label,
-      image: product?.optionImages?.[label] || "",
-      preview: product?.optionImages?.[label] || "",
-    })) ?? [];
+  const source = Array.isArray(product?.optionChoices) ? product.optionChoices : product?.materials ?? [];
+  const initial = source.filter(Boolean).map((label) => ({
+    id: `opt-${label}-${Math.random().toString(36).slice(2, 6)}`,
+    label,
+    image: product?.optionImages?.[label] || "",
+    preview: product?.optionImages?.[label] || "",
+  }));
   const [labelEn, setLabelEn] = useState(product?.optionLabel?.en || "Color");
   const [labelAr, setLabelAr] = useState(product?.optionLabel?.ar || "اللون");
-  const [rows, setRows] = useState(initial.length ? initial : [{ id: "opt-1", label: "", image: "", preview: "" }]);
+  const [rows, setRows] = useState(initial);
 
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium text-oxford">Customer option</p>
       <p className="text-xs text-muted-foreground">
-        Buttons on the product page. Each choice can have its own preview photo.
+        Optional. If you remove every choice, the product page will not show an option.
       </p>
       <div className="flex flex-wrap gap-2">
         {[
