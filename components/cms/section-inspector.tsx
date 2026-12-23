@@ -351,12 +351,21 @@ function LayoutTab({
       <Group title="Size">
         <div className="grid grid-cols-2 gap-2">
           <NumberField
-            label="Width %"
+            label={section.type === "banner" || section.type === "slideshow" ? "Width % · desktop" : "Width %"}
             value={section.style.blockWidth ?? 100}
             onChange={(blockWidth) =>
               patch(section.id, { style: { blockWidth: Math.min(100, Math.max(20, blockWidth)) } })
             }
           />
+          {section.type === "banner" || section.type === "slideshow" ? (
+            <NumberField
+              label="Width % · phone"
+              value={section.style.blockWidthMobile ?? section.style.blockWidth ?? 100}
+              onChange={(blockWidthMobile) =>
+                patch(section.id, { style: { blockWidthMobile: Math.min(100, Math.max(20, blockWidthMobile)) } })
+              }
+            />
+          ) : null}
           <NumberField
             label="Min height"
             value={section.style.minHeight ?? 0}
@@ -364,7 +373,40 @@ function LayoutTab({
           />
         </div>
       </Group>
-      <Group title="Spacing">
+      <Group title="Spacing · phone">
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="Padding top"
+            value={section.style.paddingTopMobile ?? section.style.paddingTop ?? section.style.paddingY ?? 48}
+            onChange={(paddingTopMobile) => patch(section.id, { style: { paddingTopMobile: Math.max(0, paddingTopMobile) } })}
+          />
+          <NumberField
+            label="Padding bottom"
+            value={section.style.paddingBottomMobile ?? section.style.paddingBottom ?? section.style.paddingY ?? 48}
+            onChange={(paddingBottomMobile) =>
+              patch(section.id, { style: { paddingBottomMobile: Math.max(0, paddingBottomMobile) } })
+            }
+          />
+          <NumberField
+            label="Margin top"
+            value={section.style.marginTopMobile ?? section.style.marginTop ?? section.style.marginY ?? 0}
+            onChange={(marginTopMobile) => patch(section.id, { style: { marginTopMobile: Math.max(0, marginTopMobile) } })}
+          />
+          <NumberField
+            label="Margin bottom"
+            value={section.style.marginBottomMobile ?? section.style.marginBottom ?? section.style.marginY ?? 0}
+            onChange={(marginBottomMobile) =>
+              patch(section.id, { style: { marginBottomMobile: Math.max(0, marginBottomMobile) } })
+            }
+          />
+          <NumberField
+            label="Margin X"
+            value={section.style.marginXMobile ?? section.style.marginX ?? 0}
+            onChange={(marginXMobile) => patch(section.id, { style: { marginXMobile: Math.max(0, marginXMobile) } })}
+          />
+        </div>
+      </Group>
+      <Group title="Spacing · desktop">
         <div className="grid grid-cols-2 gap-2">
           <NumberField
             label="Padding top"
@@ -517,9 +559,14 @@ function MediaTab({
     return (
       <div className="space-y-4">
         <NumberField
-          label="Width %"
+          label="Width % · desktop"
           value={section.style.imageWidth ?? 100}
           onChange={(imageWidth) => patch(section.id, { style: { imageWidth } })}
+        />
+        <NumberField
+          label="Width % · phone"
+          value={section.style.imageWidthMobile ?? section.style.imageWidth ?? 100}
+          onChange={(imageWidthMobile) => patch(section.id, { style: { imageWidthMobile } })}
         />
         <SwitchRow
           label="Rounded images"
@@ -602,34 +649,76 @@ function ProductCardsLayout({
 
 function SectionCardsFields() {
   const { site, setChrome } = useEdit();
-  const chrome = site.chrome;
+  const style = site.chrome.catalogCardsStyle ?? {};
+  function patchStyle(next: Partial<typeof style>) {
+    setChrome({ catalogCardsStyle: { ...style, ...next } });
+  }
   return (
-    <Group title="Section cards">
-      <div className="grid grid-cols-2 gap-2">
-        <NumberField
-          label="Cards per row"
-          value={chrome.catalogCardsPerRow ?? 4}
-          onChange={(catalogCardsPerRow) =>
-            setChrome({ catalogCardsPerRow: Math.min(8, Math.max(1, catalogCardsPerRow)) })
-          }
-        />
-        <NumberField
-          label="Cards per row · phone"
-          value={chrome.catalogCardsPerRowMobile ?? 2}
-          onChange={(catalogCardsPerRowMobile) =>
-            setChrome({ catalogCardsPerRowMobile: Math.min(4, Math.max(1, catalogCardsPerRowMobile)) })
-          }
-        />
-      </div>
-      <NumberField
-        label="Side margin"
-        value={chrome.catalogCardsInset ?? 12}
-        onChange={(catalogCardsInset) => setChrome({ catalogCardsInset: Math.max(0, catalogCardsInset) })}
-      />
-      <p className="text-[11px] leading-relaxed text-oxford/50">
-        Side margin is the space beside these cards. Raise the row count to fit more cards across.
-      </p>
-    </Group>
+    <>
+      <Group title="Section cards">
+        <p className="text-[11px] leading-relaxed text-oxford/50">
+          These cards match the catalog page: two across on a phone, three across on a larger screen.
+        </p>
+      </Group>
+      <Group title="Spacing · phone">
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="Padding top"
+            value={style.paddingTopMobile ?? style.paddingTop ?? 0}
+            onChange={(paddingTopMobile) => patchStyle({ paddingTopMobile: Math.max(0, paddingTopMobile) })}
+          />
+          <NumberField
+            label="Padding bottom"
+            value={style.paddingBottomMobile ?? style.paddingBottom ?? 0}
+            onChange={(paddingBottomMobile) => patchStyle({ paddingBottomMobile: Math.max(0, paddingBottomMobile) })}
+          />
+          <NumberField
+            label="Margin top"
+            value={style.marginTopMobile ?? style.marginTop ?? 0}
+            onChange={(marginTopMobile) => patchStyle({ marginTopMobile: Math.max(0, marginTopMobile) })}
+          />
+          <NumberField
+            label="Margin bottom"
+            value={style.marginBottomMobile ?? style.marginBottom ?? 0}
+            onChange={(marginBottomMobile) => patchStyle({ marginBottomMobile: Math.max(0, marginBottomMobile) })}
+          />
+          <NumberField
+            label="Margin X"
+            value={style.marginXMobile ?? style.marginX ?? 0}
+            onChange={(marginXMobile) => patchStyle({ marginXMobile: Math.max(0, marginXMobile) })}
+          />
+        </div>
+      </Group>
+      <Group title="Spacing · desktop">
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="Padding top"
+            value={style.paddingTop ?? 0}
+            onChange={(paddingTop) => patchStyle({ paddingTop: Math.max(0, paddingTop) })}
+          />
+          <NumberField
+            label="Padding bottom"
+            value={style.paddingBottom ?? 0}
+            onChange={(paddingBottom) => patchStyle({ paddingBottom: Math.max(0, paddingBottom) })}
+          />
+          <NumberField
+            label="Margin top"
+            value={style.marginTop ?? 0}
+            onChange={(marginTop) => patchStyle({ marginTop: Math.max(0, marginTop) })}
+          />
+          <NumberField
+            label="Margin bottom"
+            value={style.marginBottom ?? 0}
+            onChange={(marginBottom) => patchStyle({ marginBottom: Math.max(0, marginBottom) })}
+          />
+          <NumberField
+            label="Margin X"
+            value={style.marginX ?? 0}
+            onChange={(marginX) => patchStyle({ marginX: Math.max(0, marginX) })}
+          />
+        </div>
+      </Group>
+    </>
   );
 }
 

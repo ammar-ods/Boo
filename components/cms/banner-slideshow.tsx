@@ -109,6 +109,7 @@ export function BannerSlideshow({
   items,
   height,
   widthPct,
+  widthPctMobile,
   aspect,
   rounded,
   intervalMs,
@@ -118,6 +119,7 @@ export function BannerSlideshow({
   items: GalleryItem[];
   height: number;
   widthPct: number;
+  widthPctMobile?: number;
   aspect: string;
   rounded: boolean;
   intervalMs: number;
@@ -210,7 +212,8 @@ export function BannerSlideshow({
       ref={rootRef}
       className={`cms-banner-slideshow relative mx-auto overflow-hidden ${useRatio ? "is-ratio" : ""} ${rounded ? "rounded-[20px] sm:rounded-[28px]" : ""}`}
       style={{
-        width: `${Math.min(100, Math.max(20, widthPct || 100))}%`,
+        ["--banner-w" as string]: `${Math.min(100, Math.max(20, widthPct || 100))}%`,
+        ["--banner-w-m" as string]: `${Math.min(100, Math.max(20, widthPctMobile ?? widthPct ?? 100))}%`,
         ["--cms-banner-aspect" as string]: aspect || "5 / 2",
         height: useRatio ? undefined : `${Math.max(160, height || 360)}px`,
       }}

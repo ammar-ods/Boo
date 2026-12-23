@@ -25,11 +25,14 @@ export type SectionStyle = {
   paddingY?: number;
   paddingTop?: number;
   paddingBottom?: number;
+  paddingTopMobile?: number;
+  paddingBottomMobile?: number;
   align?: "start" | "center" | "end";
   titleX?: number;
   imageHeight?: number;
   imagePlacement?: ImagePlacement;
   imageWidth?: number;
+  imageWidthMobile?: number;
   showPrimaryCta?: boolean;
   showSecondaryCta?: boolean;
   ctaBackground?: string;
@@ -41,11 +44,15 @@ export type SectionStyle = {
   intervalMs?: number;
   aspect?: string;
   blockWidth?: number;
+  blockWidthMobile?: number;
   minHeight?: number;
   marginX?: number;
+  marginXMobile?: number;
   marginY?: number;
   marginTop?: number;
   marginBottom?: number;
+  marginTopMobile?: number;
+  marginBottomMobile?: number;
   rounded?: boolean;
   cardsPerRow?: number;
   cardsPerRowMobile?: number;
@@ -143,6 +150,8 @@ export type SiteChrome = {
   catalogCardsPerRow?: number;
   catalogCardsPerRowMobile?: number;
   catalogCardsInset?: number;
+  catalogCardsVisible?: boolean;
+  catalogCardsStyle?: SectionStyle;
   logo: string;
   footerLogo: string;
   showFooter: boolean;
@@ -1272,6 +1281,9 @@ export function migrateSite(raw: unknown): SiteDocument {
       catalogCardsPerRow: Math.min(8, Math.max(1, Number(chrome.catalogCardsPerRow) || 4)),
       catalogCardsPerRowMobile: Math.min(4, Math.max(1, Number(chrome.catalogCardsPerRowMobile) || 2)),
       catalogCardsInset: Math.max(0, Number(chrome.catalogCardsInset ?? 12) || 0),
+      catalogCardsVisible: chrome.catalogCardsVisible !== false,
+      catalogCardsStyle:
+        chrome.catalogCardsStyle && typeof chrome.catalogCardsStyle === "object" ? chrome.catalogCardsStyle : {},
       logo: typeof chrome.logo === "string" && chrome.logo.trim() ? chrome.logo.trim() : DEFAULT_CHROME.logo,
       footerLogo:
         typeof chrome.footerLogo === "string" && chrome.footerLogo.trim()

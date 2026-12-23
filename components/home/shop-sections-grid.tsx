@@ -2,42 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  Baby,
-  CupSoda,
-  Frame,
-  Gift,
-  Heart,
-  MoonStar,
-  Package,
-  Plus,
-  Shirt,
-  Sparkles,
-  Trash2,
-  Trees,
-  type LucideIcon,
-} from "lucide-react";
-import { toast } from "sonner";
+import { Plus, Trash2 } from "lucide-react";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
-import { normalizeCategoryId } from "@/lib/products";
 import { linkablePages, normalizeNavHref, pick, type CatalogSection } from "@/lib/site";
-import { isCustomSectionIcon, SECTION_ICONS, SectionGlyph } from "@/components/home/section-icons";
-
-const ICONS: LucideIcon[] = [MoonStar, Heart, Baby, Frame, Gift, Shirt, CupSoda, Trees, Package, Sparkles];
-
-function iconFor(id: string, index: number): LucideIcon {
-  const key = id.toLowerCase();
-  if (key.includes("apparel") || key.includes("shirt")) return Shirt;
-  if (key.includes("drink") || key.includes("mug") || key.includes("cup")) return CupSoda;
-  if (key.includes("wood") || key.includes("laser")) return Trees;
-  if (key.includes("ramadan") || key.includes("eid")) return MoonStar;
-  if (key.includes("newborn") || key.includes("baby") || key.includes("sebou")) return Baby;
-  if (key.includes("gift") || key.includes("bundle")) return Gift;
-  if (key.includes("wall") || key.includes("decor")) return Frame;
-  if (key.includes("book") || key.includes("katb") || key.includes("engage")) return Heart;
-  return ICONS[index % ICONS.length];
-}
 
 function pageForCard(section: CatalogSection, pages: ReturnType<typeof linkablePages>) {
   return pages.find(
@@ -47,7 +15,6 @@ function pageForCard(section: CatalogSection, pages: ReturnType<typeof linkableP
 
 export function ShopSectionsGrid({
   embedded = false,
-  categoryCounts = {},
 }: {
   embedded?: boolean;
   categoryCounts?: Record<string, number>;
@@ -55,7 +22,6 @@ export function ShopSectionsGrid({
   const { site, editing, setChrome } = useEdit();
   const { locale } = useI18n();
   const [pageSlug, setPageSlug] = useState("");
-  const [iconForId, setIconForId] = useState<string | null>(null);
   const all = site.chrome.catalogSections ?? [];
   const pages = linkablePages(site.pages ?? []);
   const sections = editing ? all : all.filter((section) => section.visible !== false);
@@ -99,137 +65,30 @@ export function ShopSectionsGrid({
     setChrome({ catalogSections: next });
   }
 
-  async function uploadIcon(id: string, file: File) {
-    const data = new FormData();
-    data.set("file", file);
-    const response = await fetch("/api/site/upload", { method: "POST", body: data });
-    const payload = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!response.ok || !payload.url) {
-      toast.error(payload.error || "Upload failed");
-      return;
-    }
-    patch(id, { icon: payload.url });
-    setIconForId(null);
-  }
-
-  const columns = Math.min(8, Math.max(1, Math.round(site.chrome.catalogCardsPerRow ?? 4) || 4));
-  const columnsMobile = Math.min(4, Math.max(1, Math.round(site.chrome.catalogCardsPerRowMobile ?? 2) || 2));
-  const pad = Math.max(0, Math.round(site.chrome.catalogCardsInset ?? 12) || 0);
   void embedded;
   const grid = (
-    <div
-      className="shop-section-cards"
-      style={{
-        ["--shop-cards" as string]: String(columns),
-        ["--shop-cards-mobile" as string]: String(columnsMobile),
-        ["--shop-cards-pad" as string]: `${pad}px`,
-      }}
-    >
-      {sections.map((section, index) => {
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-2.5 px-3 sm:gap-5 sm:px-8 lg:grid-cols-3 lg:px-12">
+      {sections.map((section) => {
         const page = pageForCard(section, pages);
-        const title = page?.title ?? section.label;
-        const Icon = iconFor(section.id, index);
-        const gold = index % 2 === 0;
-        const cardClass = `group relative flex h-full w-full min-w-0 flex-col items-center rounded-[16px] bg-white px-2 py-3 text-center shadow-sm transition-all hover:shadow-md sm:p-5 ${
-          section.visible === false ? "opacity-50" : ""
-        }`;
+        const title = section.label;
+        const cardClass = `group block min-w-0 ${section.visible === false ? "opacity-50" : ""}`;
         const body = (
           <>
-            <div className="mb-3 flex flex-col items-center" onClick={(event) => event.stopPropagation()}>
-              {editing ? (
-                <button
-                  type="button"
-                  className={`grid size-16 place-items-center overflow-hidden rounded-full transition-colors sm:size-20 ${
-                    gold ? "bg-[#FBF5E6] text-[#C59B27]" : "bg-cream text-foreground"
-                  }`}
-                  aria-label={locale === "ar" ? "اختر أيقونة" : "Choose icon"}
-                  onClick={() => setIconForId((current) => (current === section.id ? null : section.id))}
-                >
-                  <SectionGlyph
-                    icon={section.icon}
-                    fallback={Icon}
-                    className={isCustomSectionIcon(section.icon) ? "size-full object-cover" : "size-7 sm:size-8"}
-                  />
-                </button>
+            <div className="overflow-hidden rounded-2xl bg-chip ring-1 ring-oxford/8 sm:rounded-[1.8rem]">
+              {section.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={section.image}
+                  alt=""
+                  className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/5]"
+                />
               ) : (
-                <div
-                  className={`grid size-16 place-items-center overflow-hidden rounded-full transition-colors sm:size-20 ${
-                    gold
-                      ? "bg-[#FBF5E6] text-[#C59B27] group-hover:bg-[#C59B27] group-hover:text-white dark:bg-[#C59B27]/15"
-                      : "bg-cream text-foreground group-hover:bg-foreground group-hover:text-background"
-                  }`}
-                >
-                  <SectionGlyph
-                    icon={section.icon}
-                    fallback={Icon}
-                    className={isCustomSectionIcon(section.icon) ? "size-full object-cover" : "size-7 sm:size-8"}
-                  />
-                </div>
+                <div className="aspect-[4/3] w-full bg-transparent sm:aspect-[4/5]" />
               )}
-              {editing && iconForId === section.id ? (
-                <div className="mt-2 w-full rounded-xl bg-white p-2 shadow-sm ring-1 ring-oxford/10">
-                  <div className="grid grid-cols-5 gap-1">
-                    {SECTION_ICONS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`grid size-8 place-items-center rounded-lg text-oxford hover:bg-cream ${
-                          section.icon === item.id ? "bg-cream ring-1 ring-oxford/20" : ""
-                        }`}
-                        aria-label={item.id}
-                        onClick={() => {
-                          patch(section.id, { icon: item.id });
-                          setIconForId(null);
-                        }}
-                      >
-                        <item.Icon className="size-4" strokeWidth={1.75} />
-                      </button>
-                    ))}
-                  </div>
-                  <label className="mt-2 flex h-8 cursor-pointer items-center justify-center rounded-lg border border-dashed border-oxford/20 text-[11px] text-oxford/70">
-                    {locale === "ar" ? "أيقونة جديدة" : "Add icon"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
-                      className="sr-only"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = "";
-                        if (file) void uploadIcon(section.id, file);
-                      }}
-                    />
-                  </label>
-                  {isCustomSectionIcon(section.icon) ? (
-                    <button
-                      type="button"
-                      className="mt-1 w-full text-[11px] text-oxford/50"
-                      onClick={() => patch(section.id, { icon: "" })}
-                    >
-                      {locale === "ar" ? "إزالة الصورة" : "Remove image"}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
             </div>
-            <span className="w-full px-1.5 font-heading text-balance break-words text-[13px] font-bold leading-tight text-oxford transition-colors group-hover:text-[#C59B27] sm:px-0 sm:text-[18px] sm:leading-7">
+            <h2 className="mt-1.5 line-clamp-2 font-heading text-[13px] leading-tight text-oxford sm:mt-3 sm:text-2xl sm:leading-snug">
               {pick(title, locale)}
-            </span>
-            <span className="mt-auto pt-2 font-heading text-[11px] font-medium leading-none text-oxford/45 sm:text-[12px]">
-              {(() => {
-                const count =
-                  categoryCounts[normalizeCategoryId(section.id)] ??
-                  categoryCounts[normalizeCategoryId(page?.slug)] ??
-                  0;
-                if (!count) return "\u00a0";
-                if (locale === "ar") {
-                  if (count === 1) return "منتج واحد";
-                  if (count === 2) return "منتجان";
-                  if (count < 11) return `${count} منتجات`;
-                  return `${count} منتج`;
-                }
-                return count === 1 ? "1 product" : `${count} products`;
-              })()}
-            </span>
+            </h2>
             {editing ? (
               <div className="mt-2 flex items-center justify-between gap-2" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-center gap-1">

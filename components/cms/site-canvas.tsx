@@ -27,6 +27,7 @@ import {
   sectionViewportClass,
   type ImagePlacement,
   type Localized,
+  type SectionStyle,
   type SiteSection,
 } from "@/lib/site";
 
@@ -41,6 +42,26 @@ const SectionTypeMenu = dynamic(
 
 const CATALOG_CARDS = "catalog-cards";
 
+function catalogCardsFrameStyle(style: SectionStyle | undefined) {
+  const padTop = Math.max(0, style?.paddingTop ?? 0);
+  const padBottom = Math.max(0, style?.paddingBottom ?? 0);
+  const marginX = Math.max(0, style?.marginX ?? 0);
+  const marginTop = Math.max(0, style?.marginTop ?? 0);
+  const marginBottom = Math.max(0, style?.marginBottom ?? 0);
+  return {
+    ["--cms-mx" as string]: `${marginX}px`,
+    ["--cms-mx-m" as string]: `${Math.max(0, style?.marginXMobile ?? marginX)}px`,
+    ["--cms-my-t" as string]: `${marginTop}px`,
+    ["--cms-my-b" as string]: `${marginBottom}px`,
+    ["--cms-my-t-m" as string]: `${Math.max(0, style?.marginTopMobile ?? marginTop)}px`,
+    ["--cms-my-b-m" as string]: `${Math.max(0, style?.marginBottomMobile ?? marginBottom)}px`,
+    ["--cms-pad-t" as string]: `${padTop}px`,
+    ["--cms-pad-b" as string]: `${padBottom}px`,
+    ["--cms-pad-t-m" as string]: `${Math.max(0, style?.paddingTopMobile ?? padTop)}px`,
+    ["--cms-pad-b-m" as string]: `${Math.max(0, style?.paddingBottomMobile ?? padBottom)}px`,
+  };
+}
+
 export function SiteCanvas({
   products,
   bundles = [],
@@ -50,8 +71,10 @@ export function SiteCanvas({
   bundles?: Bundle[];
   categoryCounts?: Record<string, number>;
 }) {
-  const { editing, selectedId, setSelectedId, patchSection, moveSection, removeSection, addSection, pageSections, pageKey } =
+  const { editing, selectedId, setSelectedId, patchSection, moveSection, removeSection, addSection, pageSections, pageKey, site, setChrome } =
     useEdit();
+  const cardsVisible = site.chrome.catalogCardsVisible !== false;
+  const cardsFrameStyle = catalogCardsFrameStyle(site.chrome.catalogCardsStyle);
   const { locale } = useI18n();
   const [insertFor, setInsertFor] = useState<string | null>(null);
   const visible = editing ? pageSections : pageSections.filter((section) => section.visible);
@@ -92,16 +115,44 @@ export function SiteCanvas({
     <div className={editing && selectedId ? "sm:pe-[24.5rem]" : ""} data-cms-editing={editing ? "" : undefined}>
       {visible.map((section) => (
         <Fragment key={section.id}>
-        {isHome && section.type === "products" && !hasCollections ? (
+        {isHome && section.type === "products" && !hasCollections && (editing || cardsVisible) ? (
           <div
-            className={editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""}
+            className={`cms-block-frame relative ${editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""} ${editing && !cardsVisible ? "opacity-50" : ""}`}
+            style={cardsFrameStyle}
             onClick={(event) => {
               if (!editing) return;
               event.stopPropagation();
               setSelectedId(CATALOG_CARDS);
             }}
           >
-            <ShopSectionsGrid categoryCounts={categoryCounts} />
+            {editing ? (
+              <div className="absolute start-3 top-3 z-30 flex items-center rounded-full bg-white/95 p-1 shadow-lg ring-1 ring-oxford/10">
+                <button
+                  type="button"
+                  className="grid size-8 place-items-center rounded-full text-oxford hover:bg-cream"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setChrome({ catalogCardsVisible: !cardsVisible });
+                  }}
+                  aria-label={cardsVisible ? "Hide" : "Show"}
+                >
+                  {cardsVisible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                </button>
+              </div>
+            ) : null}
+            <div
+              className="cms-block"
+              style={{
+                ["--cms-w" as string]: "100%",
+                ["--cms-w-m" as string]: "100%",
+                ["--cms-pad-t" as string]: cardsFrameStyle["--cms-pad-t"],
+                ["--cms-pad-b" as string]: cardsFrameStyle["--cms-pad-b"],
+                ["--cms-pad-t-m" as string]: cardsFrameStyle["--cms-pad-t-m"],
+                ["--cms-pad-b-m" as string]: cardsFrameStyle["--cms-pad-b-m"],
+              }}
+            >
+              <ShopSectionsGrid categoryCounts={categoryCounts} />
+            </div>
           </div>
         ) : null}
         <div
@@ -203,16 +254,44 @@ export function SiteCanvas({
         </div>
         </Fragment>
       ))}
-      {isHome && !hasProducts && !hasCollections ? (
+      {isHome && !hasProducts && !hasCollections && (editing || cardsVisible) ? (
         <div
-          className={editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""}
+          className={`cms-block-frame relative ${editing && selectedId === CATALOG_CARDS ? "ring-2 ring-oxford/25" : ""} ${editing && !cardsVisible ? "opacity-50" : ""}`}
+          style={cardsFrameStyle}
           onClick={(event) => {
             if (!editing) return;
             event.stopPropagation();
             setSelectedId(CATALOG_CARDS);
           }}
         >
-          <ShopSectionsGrid categoryCounts={categoryCounts} />
+          {editing ? (
+            <div className="absolute start-3 top-3 z-30 flex items-center rounded-full bg-white/95 p-1 shadow-lg ring-1 ring-oxford/10">
+              <button
+                type="button"
+                className="grid size-8 place-items-center rounded-full text-oxford hover:bg-cream"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setChrome({ catalogCardsVisible: !cardsVisible });
+                }}
+                aria-label={cardsVisible ? "Hide" : "Show"}
+              >
+                {cardsVisible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+              </button>
+            </div>
+          ) : null}
+          <div
+            className="cms-block"
+            style={{
+              ["--cms-w" as string]: "100%",
+              ["--cms-w-m" as string]: "100%",
+              ["--cms-pad-t" as string]: cardsFrameStyle["--cms-pad-t"],
+              ["--cms-pad-b" as string]: cardsFrameStyle["--cms-pad-b"],
+              ["--cms-pad-t-m" as string]: cardsFrameStyle["--cms-pad-t-m"],
+              ["--cms-pad-b-m" as string]: cardsFrameStyle["--cms-pad-b-m"],
+            }}
+          >
+            <ShopSectionsGrid categoryCounts={categoryCounts} />
+          </div>
         </div>
       ) : null}
         {visible.length === 0 ? (
@@ -365,11 +444,17 @@ function SectionShell({
   const surface = sectionSurface(section.style);
   const padTop = Math.max(0, section.style.paddingTop ?? section.style.paddingY ?? 48);
   const padBottom = Math.max(0, section.style.paddingBottom ?? section.style.paddingY ?? 48);
+  const padTopMobile = Math.max(0, section.style.paddingTopMobile ?? padTop);
+  const padBottomMobile = Math.max(0, section.style.paddingBottomMobile ?? padBottom);
   const width = Math.min(100, Math.max(20, section.style.blockWidth ?? 100));
+  const widthMobile = Math.min(100, Math.max(20, section.style.blockWidthMobile ?? width));
   const minHeight = Math.max(0, section.style.minHeight ?? 0);
   const marginX = Math.max(0, section.style.marginX ?? 0);
+  const marginXMobile = Math.max(0, section.style.marginXMobile ?? marginX);
   const marginTop = Math.max(0, section.style.marginTop ?? section.style.marginY ?? 0);
   const marginBottom = Math.max(0, section.style.marginBottom ?? section.style.marginY ?? 0);
+  const marginTopMobile = Math.max(0, section.style.marginTopMobile ?? marginTop);
+  const marginBottomMobile = Math.max(0, section.style.marginBottomMobile ?? marginBottom);
   const rounded = Boolean(section.style.rounded);
   const resolvedMin = cover ? Math.max(minHeight, cover.height) : minHeight;
   return (
@@ -377,8 +462,11 @@ function SectionShell({
       className="cms-block-frame"
       style={{
         ["--cms-mx" as string]: `${marginX}px`,
+        ["--cms-mx-m" as string]: `${marginXMobile}px`,
         ["--cms-my-t" as string]: `${marginTop}px`,
         ["--cms-my-b" as string]: `${marginBottom}px`,
+        ["--cms-my-t-m" as string]: `${marginTopMobile}px`,
+        ["--cms-my-b-m" as string]: `${marginBottomMobile}px`,
       }}
     >
       <section
@@ -387,8 +475,11 @@ function SectionShell({
           background: cover || section.type === "banner" || section.type === "slideshow" ? undefined : surface.background,
           color: surface.color,
           ["--cms-w" as string]: `${width}%`,
+          ["--cms-w-m" as string]: `${widthMobile}%`,
           ["--cms-pad-t" as string]: `${padTop}px`,
           ["--cms-pad-b" as string]: `${padBottom}px`,
+          ["--cms-pad-t-m" as string]: `${padTopMobile}px`,
+          ["--cms-pad-b-m" as string]: `${padBottomMobile}px`,
           ["--cms-min-h" as string]: `${resolvedMin}px`,
           animationDelay: `${index * 80}ms`,
         }}
@@ -442,6 +533,7 @@ function SectionView({
     (placement === "bleed" || placement === "cover" || section.type === "banner" || section.type === "slideshow"
       ? 100
       : 70);
+  const widthPctMobile = section.style.imageWidthMobile ?? widthPct;
   const height = section.style.imageHeight ?? 280;
   const rounded =
     section.style.imageRounded ?? (placement === "below" || placement === "start" || placement === "end");
@@ -510,6 +602,7 @@ function SectionView({
           items={[{ src: image, srcMobile: imageMobile, href: imageHref }]}
           height={height}
           widthPct={widthPct}
+          widthPctMobile={widthPctMobile}
           aspect={aspect || "5 / 2"}
           rounded={Boolean(section.style.imageRounded)}
           intervalMs={8000}
@@ -533,6 +626,7 @@ function SectionView({
           items={sectionGallery(section, locale)}
           height={height}
           widthPct={widthPct}
+          widthPctMobile={widthPctMobile}
           aspect={aspect || "5 / 2"}
           rounded={Boolean(section.style.imageRounded)}
           intervalMs={section.style.intervalMs ?? 2000}

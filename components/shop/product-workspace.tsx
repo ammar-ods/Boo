@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Upload, X } from "lucide-react";
 import { EditableCopy } from "@/components/cms/editable-copy";
 import { BackChevron } from "@/components/ui/back-chevron";
 import { toast } from "sonner";
@@ -364,7 +364,12 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
   const [leaving, setLeaving] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
   const [ratio, setRatio] = useState(1);
+  const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const swiped = useRef(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     if (leaving == null) return;
@@ -379,7 +384,25 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
     setDir(direction);
     setLeaving(active);
     setActive(next);
+    setZoom(1);
+    setOffset({ x: 0, y: 0 });
   }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+      if (event.key === "ArrowRight") goTo(active + 1, 1);
+      if (event.key === "ArrowLeft") goTo(active - 1, -1);
+    };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open, active, images.length]);
 
   if (!images.length) {
     return (
@@ -399,10 +422,11 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
   return (
     <div className="space-y-3">
       <div
-        className="relative touch-pan-y overflow-hidden rounded-[1.4rem] bg-chip lg:rounded-[24px]"
+        className="relative cursor-zoom-in touch-pan-y overflow-hidden rounded-[1.4rem] bg-chip lg:rounded-[24px]"
         style={{ aspectRatio: ratio }}
         onPointerDown={(event) => {
           if (event.pointerType === "mouse" && event.button !== 0) return;
+          swiped.current = false;
           pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
         onPointerUp={(event) => {
@@ -412,10 +436,17 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
           const dx = event.clientX - start.x;
           const dy = event.clientY - start.y;
           if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+          swiped.current = true;
           goTo(active + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
         }}
         onPointerCancel={() => {
           pointer.current = null;
+        }}
+        onClick={() => {
+          if (swiped.current) return;
+          setOpen(true);
+          setZoom(1);
+          setOffset({ x: 0, y: 0 });
         }}
       >
         {images.map((src, index) => {
@@ -445,10 +476,26 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
         })}
         {images.length > 1 ? (
           <>
-            <button type="button" aria-label="Previous photo" className={`${arrowClass} start-2`} onClick={() => goTo(active - 1, -1)}>
+            <button
+              type="button"
+              aria-label="Previous photo"
+              className={`${arrowClass} start-2`}
+              onClick={(event) => {
+                event.stopPropagation();
+                goTo(active - 1, -1);
+              }}
+            >
               <ChevronLeft className="size-5 stroke-[1.75] rtl:rotate-180" />
             </button>
-            <button type="button" aria-label="Next photo" className={`${arrowClass} end-2`} onClick={() => goTo(active + 1, 1)}>
+            <button
+              type="button"
+              aria-label="Next photo"
+              className={`${arrowClass} end-2`}
+              onClick={(event) => {
+                event.stopPropagation();
+                goTo(active + 1, 1);
+              }}
+            >
               <ChevronRight className="size-5 stroke-[1.75] rtl:rotate-180" />
             </button>
           </>
@@ -493,6 +540,88 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
           </div>
         ) : null}
       </div>
+      {open ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={name}
+        >
+          <button
+            type="button"
+            className="absolute end-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white text-oxford"
+            aria-label="Close"
+            onClick={() => setOpen(false)}
+          >
+            <X className="size-5" />
+          </button>
+          {images.length > 1 ? (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                className="absolute start-3 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-oxford"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  goTo(active - 1, -1);
+                }}
+              >
+                <ChevronLeft className="size-5 rtl:rotate-180" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                className="absolute end-3 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-oxford"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  goTo(active + 1, 1);
+                }}
+              >
+                <ChevronRight className="size-5 rtl:rotate-180" />
+              </button>
+            </>
+          ) : null}
+          <div
+            className="relative flex h-full w-full items-center justify-center overflow-hidden"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setOpen(false);
+            }}
+            onWheel={(event) => {
+              event.preventDefault();
+              setZoom((current) => Math.min(4, Math.max(1, current + (event.deltaY < 0 ? 0.25 : -0.25))));
+            }}
+            onPointerDown={(event) => {
+              if (zoom <= 1) return;
+              pan.current = { x: event.clientX, y: event.clientY, left: offset.x, top: offset.y };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (!pan.current) return;
+              setOffset({
+                x: pan.current.left + (event.clientX - pan.current.x),
+                y: pan.current.top + (event.clientY - pan.current.y),
+              });
+            }}
+            onPointerUp={() => {
+              pan.current = null;
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={images[active]}
+              alt={name}
+              className="max-h-full max-w-full cursor-zoom-in object-contain"
+              style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+              onClick={(event) => {
+                event.stopPropagation();
+                setZoom((current) => (current > 1 ? 1 : 2));
+                setOffset({ x: 0, y: 0 });
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
