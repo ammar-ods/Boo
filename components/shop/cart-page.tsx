@@ -34,7 +34,7 @@ export function CartPage({ products, bundles = [] }: { products: Product[]; bund
   return (
     <>
     <EnsureCmsPage slug="cart" title={{ ar: "السلة", en: "Cart" }} />
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
       <EditableCopy k="cart" as="h1" className="font-heading text-3xl text-oxford sm:text-4xl lg:text-5xl" />
       {items.length === 0 ? (
         <div className="mt-8 rounded-[20px] bg-white p-10 text-center ring-1 ring-oxford/8">
@@ -44,10 +44,10 @@ export function CartPage({ products, bundles = [] }: { products: Product[]; bund
           </Link>
         </div>
       ) : (
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 min-w-0 space-y-6">
           <FreeShippingMeter amount={breakdown.subtotal} />
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)] rtl:lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
-            <section className="rounded-[20px] bg-white p-4 ring-1 ring-oxford/8 sm:p-6 lg:col-start-2 rtl:lg:col-start-1">
+          <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)] rtl:lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
+            <section className="min-w-0 rounded-[20px] bg-white p-4 ring-1 ring-oxford/8 sm:p-6 lg:col-start-2 rtl:lg:col-start-1">
               <div className="mb-4 flex items-baseline justify-between gap-3">
                 <EditableCopy
                   k="yourOrder"
@@ -61,7 +61,7 @@ export function CartPage({ products, bundles = [] }: { products: Product[]; bund
               <CartLines items={items} editable />
             </section>
 
-            <aside className="rounded-[20px] bg-white p-5 ring-1 ring-oxford/8 sm:p-6 lg:sticky lg:top-36 lg:col-start-1 lg:row-start-1 rtl:lg:col-start-2">
+            <aside className="min-w-0 rounded-[20px] bg-white p-5 ring-1 ring-oxford/8 sm:p-6 lg:sticky lg:top-36 lg:col-start-1 lg:row-start-1 rtl:lg:col-start-2">
               <EditableCopy k="yourBag" as="h2" className="font-heading text-2xl text-oxford" />
               <dl className="mt-5 space-y-2.5 text-sm">
                 <div className="flex justify-between text-oxford/80">

@@ -67,7 +67,7 @@ export function CartPreview() {
           ) : (
             <div className="space-y-4">
               {items.map((item) => (
-                <div key={item.id} className="flex gap-4 rounded-xl bg-[#f7f6f3] p-3.5">
+                <div key={item.id} className="flex min-w-0 gap-4 overflow-hidden rounded-xl bg-[#f7f6f3] p-3.5">
                   <Link
                     href={item.kind === "bundle" ? "/bundles" : `/product/${item.slug}`}
                     onClick={() => setCartOpen(false)}
@@ -76,8 +76,8 @@ export function CartPreview() {
                     {item.image ? <Image src={item.image} alt="" fill className="object-cover" /> : null}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
                         <Link
                           href={item.kind === "bundle" ? "/bundles" : `/product/${item.slug}`}
                           onClick={() => setCartOpen(false)}

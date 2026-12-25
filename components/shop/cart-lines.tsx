@@ -30,7 +30,7 @@ export function CartLines({
         return (
           <div
             key={item.id}
-            className={`flex gap-3 bg-white ring-1 ring-oxford/8 ${compact ? "rounded-[12px] p-3" : "rounded-[14px] p-3.5"}`}
+            className={`flex min-w-0 gap-3 overflow-hidden bg-white ring-1 ring-oxford/8 ${compact ? "rounded-[12px] p-3" : "rounded-[14px] p-3.5"}`}
           >
             <Link
               href={href}
@@ -41,8 +41,8 @@ export function CartLines({
               {item.image ? <Image src={item.image} alt="" fill className="object-cover" /> : null}
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <Link href={href} className={`block truncate font-heading text-oxford hover:text-[#C59B27] ${compact ? "text-base" : "text-lg"}`}>
                     {name}
                   </Link>
