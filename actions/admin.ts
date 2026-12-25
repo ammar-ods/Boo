@@ -101,6 +101,7 @@ export async function savePromo(formData: FormData) {
       },
       image: String(formData.get("image") ?? ""),
       codes: parsePromoCodes(formData.get("codes"), site.promo.codes),
+      categoryDiscounts: site.promo.categoryDiscounts ?? [],
     },
   });
   revalidatePath("/");

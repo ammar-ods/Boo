@@ -254,7 +254,12 @@ export async function createProduct(formData: FormData) {
     }
     const saved = await upsertProduct(product);
     revalidateProductPages(saved.slug, saved.category);
-    redirect(`/manage-shop/products?created=${encodeURIComponent(saved.name)}`);
+    const category = normalizeCategoryId(saved.category);
+    redirect(
+      category
+        ? `/manage-shop/products?category=${encodeURIComponent(category)}&created=${encodeURIComponent(saved.name)}`
+        : `/manage-shop/products?created=${encodeURIComponent(saved.name)}`,
+    );
   } catch (error) {
     if (isNextRedirect(error)) throw error;
     const message = error instanceof Error ? error.message : "Could not create product";

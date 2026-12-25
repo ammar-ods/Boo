@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { removeProduct, updateProduct } from "@/actions/products";
 import { ProductForm } from "@/components/admin/product-form";
 import { getCatalogProduct, getSite } from "@/lib/local-db";
+import { normalizeCategoryId } from "@/lib/products";
 import { pick } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,14 @@ export default async function EditProductPage({
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <Link href="/manage-shop/products" className="text-sm text-boo-teal">
+      <Link
+        href={
+          normalizeCategoryId(product.category)
+            ? `/manage-shop/products?category=${encodeURIComponent(normalizeCategoryId(product.category))}`
+            : "/manage-shop/products?category=unassigned"
+        }
+        className="text-sm text-boo-teal"
+      >
         ← Products
       </Link>
       <div className="mb-6 mt-2 flex items-end justify-between gap-4">

@@ -44,9 +44,17 @@ export default async function InquiriesPage({
             Open an order for the mockup, uploads, and customer details.
           </p>
         </div>
-        <p className="rounded-full bg-white px-4 py-1.5 font-heading text-sm text-oxford ring-1 ring-oxford/10">
-          {rows.length} shown
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="rounded-full bg-white px-4 py-1.5 font-heading text-sm text-oxford ring-1 ring-oxford/10">
+            {rows.length} shown
+          </p>
+          <Link
+            href="/manage-shop/inquiries/new"
+            className="rounded-full bg-oxford px-4 py-2 font-heading text-sm text-white"
+          >
+            Add order
+          </Link>
+        </div>
       </div>
 
       {remoteError ? (

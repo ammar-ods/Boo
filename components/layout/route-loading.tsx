@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { internalShopPath } from "@/lib/shop-href";
 
 const MIN_VISIBLE_MS = 700;
 
@@ -42,8 +43,9 @@ function isInternalHref(anchor: HTMLAnchorElement) {
   if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("javascript:")) {
     return false;
   }
-  const url = new URL(href, window.location.href);
-  if (url.origin !== window.location.origin) return false;
+  const path = internalShopPath(href, window.location.hostname);
+  if (!path) return false;
+  const url = new URL(path, window.location.href);
   return `${url.pathname}${url.search}` !== `${window.location.pathname}${window.location.search}`;
 }
 

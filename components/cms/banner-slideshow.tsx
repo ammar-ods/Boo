@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ResponsiveImg } from "@/components/cms/responsive-img";
 import { startRouteLoading } from "@/components/layout/route-loading";
+import { internalShopPath } from "@/lib/shop-href";
 import type { GalleryItem } from "@/lib/site";
 
 export type BannerOverlaySettings = {
@@ -97,12 +98,15 @@ function SlideImage({
 
 function openHref(router: ReturnType<typeof useRouter>, href?: string) {
   if (!href) return;
-  if (/^(https?:|mailto:|tel:)/i.test(href)) {
-    window.location.assign(href);
+  const path = internalShopPath(href, window.location.hostname);
+  if (path) {
+    startRouteLoading();
+    router.push(path);
     return;
   }
-  startRouteLoading();
-  router.push(href);
+  if (/^(https?:|mailto:|tel:)/i.test(href)) {
+    window.location.assign(href);
+  }
 }
 
 export function BannerSlideshow({

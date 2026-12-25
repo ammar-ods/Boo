@@ -185,6 +185,22 @@ export type PromoPopup = {
   text: Localized;
   image: string;
   codes: PromoCode[];
+  categoryDiscounts?: CategoryDiscount[];
+};
+
+export type CategoryDiscountSnapshot = {
+  slug: string;
+  discounted?: boolean;
+  saleEgp?: number;
+  discountPercent?: number;
+};
+
+export type CategoryDiscount = {
+  id: string;
+  categoryId: string;
+  percent: number;
+  appliedAt: string;
+  previous: CategoryDiscountSnapshot[];
 };
 
 export type PromoCode = {
@@ -1346,6 +1362,31 @@ export function migrateSite(raw: unknown): SiteDocument {
       live: Boolean(promo.live),
       text: fillLoc(asLoc(promo.text, DEFAULT_PROMO.text.ar), DEFAULT_PROMO.text) ?? DEFAULT_PROMO.text,
       image: typeof promo.image === "string" ? promo.image : "",
+      categoryDiscounts: Array.isArray(promo.categoryDiscounts)
+        ? promo.categoryDiscounts.flatMap((row, index) => {
+            const item = row as CategoryDiscount;
+            const categoryId = String(item.categoryId || "").trim();
+            const percent = Math.min(99, Math.max(1, Number(item.percent) || 0));
+            if (!categoryId || !percent) return [];
+            const next: CategoryDiscount = {
+              id: String(item.id || `category-discount-${index}`),
+              categoryId,
+              percent,
+              appliedAt: typeof item.appliedAt === "string" ? item.appliedAt : "",
+              previous: Array.isArray(item.previous)
+                ? item.previous
+                    .map((snap) => ({
+                      slug: String(snap.slug || ""),
+                      discounted: Boolean(snap.discounted),
+                      saleEgp: Number(snap.saleEgp || 0) || undefined,
+                      discountPercent: Number(snap.discountPercent || 0) || undefined,
+                    }))
+                    .filter((snap) => snap.slug)
+                : [],
+            };
+            return [next];
+          })
+        : [],
       codes: Array.isArray(promo.codes)
         ? promo.codes
             .map((row, index) => {
