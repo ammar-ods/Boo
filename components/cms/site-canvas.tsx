@@ -22,6 +22,8 @@ import { darkenHex } from "@/lib/color";
 import {
   isThemeInk,
   pick,
+  sectionBodyAlign,
+  sectionBodyTextStyle,
   sectionGallery,
   sectionSurface,
   sectionViewportClass,
@@ -547,10 +549,17 @@ function SectionView({
     const value = pick(section.content[key], locale);
     if (!value) return null;
     const min = Math.min(22, Math.round(fontSize * 0.42));
+    const body = key === "body";
     return (
       <Tag
         className={className}
-        style={as === "h1" || as === "h2" ? { fontSize: `clamp(${min}px, 6.2vw, ${fontSize}px)` } : undefined}
+        style={
+          as === "h1" || as === "h2"
+            ? { fontSize: `clamp(${min}px, 6.2vw, ${fontSize}px)` }
+            : body
+              ? sectionBodyTextStyle(section.style)
+              : undefined
+        }
       >
         {value}
       </Tag>
@@ -558,13 +567,17 @@ function SectionView({
   }
 
   const centered = section.style.align === "center";
+  const bodyAlign = sectionBodyAlign(section.style);
+  const bodyJustified = bodyAlign === "justify";
   const copy = (
     <>
       {text("eyebrow", "text-xs font-medium tracking-[0.18em] opacity-70")}
       {text("title", "mt-2 font-heading leading-[1.15] text-pretty", "h1")}
       {text(
         "body",
-        `mt-3 max-w-xl text-pretty text-[15px] leading-relaxed opacity-80 sm:mt-4 sm:text-base ${centered ? "mx-auto" : ""}`,
+        `mt-3 ${bodyJustified ? "max-w-3xl" : "max-w-xl"} text-pretty leading-relaxed opacity-80 sm:mt-4 ${
+          section.style.bodyFontSize ? "" : "text-[15px] sm:text-base"
+        } ${centered && !bodyJustified ? "mx-auto" : ""}`,
       )}
     </>
   );
@@ -779,7 +792,16 @@ function SectionView({
                   <h2 className="block min-w-0 text-balance font-heading text-2xl font-bold leading-tight text-oxford sm:text-[32px]">{title}</h2>
                 ) : null}
               </div>
-              {body ? <p className="min-w-0 max-w-md text-sm text-pretty text-muted-foreground sm:max-w-xs lg:max-w-md">{body}</p> : null}
+              {body ? (
+                <p
+                  className={`min-w-0 text-pretty text-muted-foreground ${
+                    sectionBodyAlign(section.style) === "justify" ? "max-w-xl lg:max-w-2xl" : "max-w-md sm:max-w-xs lg:max-w-md"
+                  } ${section.style.bodyFontSize ? "" : "text-sm"}`}
+                  style={sectionBodyTextStyle(section.style)}
+                >
+                  {body}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -806,7 +828,10 @@ function SectionView({
             }
           >
             {text("title", "font-heading", "h2")}
-            {text("body", "mt-2 text-muted-foreground")}
+            {text(
+              "body",
+              `mt-2 text-muted-foreground ${sectionBodyAlign(section.style) === "justify" ? "max-w-3xl" : ""}`,
+            )}
           </div>
           <div className="mt-6 sm:mt-8">
             <PageProducts section={section} products={products} />

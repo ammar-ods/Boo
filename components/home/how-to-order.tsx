@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n";
-import { pick, type SiteSection } from "@/lib/site";
+import { pick, sectionBodyAlign, sectionBodyTextStyle, type SiteSection } from "@/lib/site";
 
 export function HowToOrder({ section }: { section: SiteSection }) {
   const { locale } = useI18n();
@@ -16,7 +16,16 @@ export function HowToOrder({ section }: { section: SiteSection }) {
         <span className="mb-2 block text-[11px] font-bold tracking-[0.16em] text-[#C59B27] uppercase">{eyebrow}</span>
       ) : null}
       {title ? <h2 className="mb-4 font-heading text-2xl font-bold text-oxford sm:text-[32px] sm:leading-[46px]">{title}</h2> : null}
-      {body ? <p className="mx-auto mb-12 max-w-xl text-sm text-muted-foreground sm:text-base">{body}</p> : null}
+      {body ? (
+        <p
+          className={`mx-auto mb-12 text-muted-foreground ${
+            sectionBodyAlign(section.style) === "justify" ? "max-w-3xl" : "max-w-xl"
+          } ${section.style.bodyFontSize ? "" : "text-sm sm:text-base"}`}
+          style={sectionBodyTextStyle(section.style)}
+        >
+          {body}
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
         {tiles.map((step, index) => (
           <div

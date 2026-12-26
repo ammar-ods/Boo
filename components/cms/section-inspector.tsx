@@ -342,10 +342,46 @@ function LayoutTab({
             onChange={(titleX) => patch(section.id, { style: { titleX: Math.min(80, Math.max(0, titleX)) } })}
           />
           <NumberField
-            label="Font size"
+            label="Title size"
             value={section.style.fontSize ?? 36}
             onChange={(fontSize) => patch(section.id, { style: { fontSize } })}
           />
+          <NumberField
+            label="Body size"
+            value={section.style.bodyFontSize ?? 16}
+            onChange={(bodyFontSize) =>
+              patch(section.id, { style: { bodyFontSize: Math.min(32, Math.max(12, Math.round(bodyFontSize))) } })
+            }
+          />
+        </div>
+        <div className="mt-3">
+          <p className="mb-1 text-xs text-oxford/60">Body align</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {(
+              [
+                ["start", "Start"],
+                ["center", "Center"],
+                ["end", "End"],
+                ["justify", "Justify"],
+              ] as const
+            ).map(([id, label]) => {
+              const current =
+                section.style.bodyAlign ??
+                (section.style.align === "center" ? "center" : section.style.align === "end" ? "end" : "start");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`h-9 rounded-xl text-xs font-medium ${
+                    current === id ? "bg-oxford text-white" : "bg-cream text-oxford"
+                  }`}
+                  onClick={() => patch(section.id, { style: { bodyAlign: id } })}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </Group>
       <Group title="Size">

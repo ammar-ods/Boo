@@ -22,12 +22,14 @@ export type SectionStyle = {
   background?: string;
   color?: string;
   fontSize?: number;
+  bodyFontSize?: number;
   paddingY?: number;
   paddingTop?: number;
   paddingBottom?: number;
   paddingTopMobile?: number;
   paddingBottomMobile?: number;
   align?: "start" | "center" | "end";
+  bodyAlign?: "start" | "center" | "end" | "justify";
   titleX?: number;
   imageHeight?: number;
   imagePlacement?: ImagePlacement;
@@ -589,6 +591,37 @@ export function pick(value: Localized | string | undefined, locale: string): str
   if (!value) return "";
   if (typeof value === "string") return value;
   return locale === "en" ? value.en || value.ar : value.ar || value.en;
+}
+
+export type BodyAlign = "start" | "center" | "end" | "justify";
+
+export function clampBodyFontSize(value: number) {
+  return Math.min(32, Math.max(12, Math.round(value)));
+}
+
+export function sectionBodyAlign(style: SectionStyle): BodyAlign {
+  if (style.bodyAlign === "justify" || style.bodyAlign === "center" || style.bodyAlign === "end" || style.bodyAlign === "start") {
+    return style.bodyAlign;
+  }
+  if (style.align === "center") return "center";
+  if (style.align === "end") return "end";
+  return "start";
+}
+
+export function sectionBodyTextStyle(style: SectionStyle, fallbackPx?: number) {
+  const explicit =
+    style.bodyAlign === "justify" || style.bodyAlign === "center" || style.bodyAlign === "end" || style.bodyAlign === "start";
+  const align = explicit
+    ? style.bodyAlign
+    : style.align === "center" || style.align === "end" || style.align === "start"
+      ? style.align
+      : undefined;
+  const size = style.bodyFontSize != null && Number.isFinite(style.bodyFontSize) ? clampBodyFontSize(style.bodyFontSize) : fallbackPx;
+  return {
+    ...(size ? { fontSize: `${size}px` } : {}),
+    ...(align ? { textAlign: align } : {}),
+    ...(align === "justify" ? { textAlignLast: "start" as const } : {}),
+  };
 }
 
 function asLoc(value: unknown, fallback = ""): Localized {

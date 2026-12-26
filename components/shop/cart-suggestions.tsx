@@ -7,7 +7,7 @@ import { useCart } from "@/lib/cart";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
 import type { Product } from "@/lib/products";
-import type { SiteSection } from "@/lib/site";
+import { sectionBodyTextStyle, type SiteSection } from "@/lib/site";
 
 export function CartSuggestions({
   products,
@@ -50,7 +50,14 @@ export function CartSuggestions({
 
   return (
     <div className="mt-3">
-      {note ? <p className="mb-3 max-w-md text-[12px] leading-relaxed text-foreground/45">{note}</p> : null}
+      {note ? (
+        <p
+          className={`mb-3 max-w-md leading-relaxed text-foreground/45 ${section?.style.bodyFontSize ? "" : "text-[12px]"}`}
+          style={section ? sectionBodyTextStyle(section.style) : undefined}
+        >
+          {note}
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {suggested.products.map((product) => (
           <ProductCard

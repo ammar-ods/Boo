@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Gift, Heart, Sparkles } from "lucide-react";
 import { useEdit } from "@/lib/edit-context";
 import { useI18n } from "@/lib/i18n";
-import { pick, type SiteSection } from "@/lib/site";
+import { pick, sectionBodyAlign, sectionBodyTextStyle, type SiteSection } from "@/lib/site";
 import { whatsappChatUrl } from "@/lib/whatsapp";
 import type { Bundle } from "@/lib/bundles";
 import { productThumbnail, type Product } from "@/lib/products";
@@ -87,8 +87,10 @@ export function GiftSetsBanner({
           ) : null}
           {body ? (
             <p
-              className="mb-8 max-w-xl leading-7 text-white/70 dark:text-foreground/70"
-              style={{ fontSize: Math.max(14, Math.round(fontSize * 0.36)) }}
+              className={`mb-8 leading-7 text-white/70 dark:text-foreground/70 ${
+                sectionBodyAlign(section.style) === "justify" ? "max-w-3xl" : "max-w-xl"
+              }`}
+              style={sectionBodyTextStyle(section.style, Math.max(14, Math.round(fontSize * 0.36)))}
             >
               {body}
             </p>
