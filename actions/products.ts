@@ -44,32 +44,54 @@ async function productFromForm(formData: FormData, existing?: Product): Promise<
   const slug = slugify(String(formData.get("slug") || name));
   if (!name || !slug) throw new Error("Name is required");
 
-  const rawChoices = formData.getAll("optionChoice").map((item) => String(item));
+  const optionCount = Number(formData.get("optionCount"));
   const fallbackChoices = String(formData.get("optionChoices") || formData.get("materials") || "")
     .split(/[\n,]/)
     .map((item) => item.trim())
     .filter(Boolean);
-  const optionImageFiles = formData.getAll("optionImage");
-  const optionImageExisting = formData.getAll("optionImageExisting").map(String);
   const optionImages: Record<string, string> = {};
+  const optionPrices: Record<string, number> = {};
   const choices: string[] = [];
-  if (rawChoices.length) {
-    for (const [index, raw] of rawChoices.entries()) {
-      const label = raw.trim();
-      if (!label) continue;
+  if (Number.isFinite(optionCount) && optionCount > 0) {
+    for (let index = 0; index < optionCount; index += 1) {
+      const label = String(formData.get(`optionChoice_${index}`) || "").trim();
+      if (!label || choices.includes(label)) continue;
       choices.push(label);
-      const file = optionImageFiles[index];
+      const price = Math.round(Number(formData.get(`optionPrice_${index}`)));
+      if (Number.isFinite(price) && price > 0) optionPrices[label] = price;
+      const file = formData.get(`optionImage_${index}`);
+      const kept = String(formData.get(`optionImageExisting_${index}`) || "").trim();
       if (file instanceof File && file.size > 0) {
         optionImages[label] = await uploadViewFile(slug, file);
-      } else if (optionImageExisting[index]) {
-        optionImages[label] = optionImageExisting[index];
+      } else if (kept) {
+        optionImages[label] = kept;
       } else if (existing?.optionImages?.[label]) {
         optionImages[label] = existing.optionImages[label];
       }
     }
   } else {
-    choices.push(...fallbackChoices);
-    Object.assign(optionImages, existing?.optionImages ?? {});
+    const rawChoices = formData.getAll("optionChoice").map((item) => String(item));
+    const optionImageFiles = formData.getAll("optionImage");
+    const optionImageExisting = formData.getAll("optionImageExisting").map(String);
+    if (rawChoices.length) {
+      for (const [index, raw] of rawChoices.entries()) {
+        const label = raw.trim();
+        if (!label || choices.includes(label)) continue;
+        choices.push(label);
+        const file = optionImageFiles[index];
+        if (file instanceof File && file.size > 0) {
+          optionImages[label] = await uploadViewFile(slug, file);
+        } else if (optionImageExisting[index]) {
+          optionImages[label] = optionImageExisting[index];
+        } else if (existing?.optionImages?.[label]) {
+          optionImages[label] = existing.optionImages[label];
+        }
+      }
+    } else {
+      choices.push(...fallbackChoices);
+      Object.assign(optionImages, existing?.optionImages ?? {});
+      Object.assign(optionPrices, existing?.optionPrices ?? {});
+    }
   }
   const optionLabel = {
     ar: String(formData.get("optionLabelAr") || "").trim() || "الخيار",
@@ -199,6 +221,7 @@ async function productFromForm(formData: FormData, existing?: Product): Promise<
     optionLabel,
     optionChoices: choices,
     optionImages,
+    optionPrices,
     defaultMaterial: choices[0] || "",
     priceEgp,
     discounted,

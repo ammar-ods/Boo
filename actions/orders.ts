@@ -58,11 +58,12 @@ export async function createManualOrder(formData: FormData) {
     const product = await getCatalogProduct(slug);
     const bundle = bundles.find((row) => row.slug === slug);
     if (!product && !bundle) continue;
-    const fallback = product ? sellingPrice(product) : Math.max(0, Number(bundle?.priceEgp) || 0);
-    const priceEgp = Math.max(0, Math.round(Number(line.priceEgp ?? fallback) || 0));
-    if (!priceEgp) continue;
     const choices = product ? productOptions(product).choices : [];
     const color = clip(String(line.color || ""), 40);
+    const selected = product ? (choices.includes(color) ? color : choices[0] || "") : "";
+    const fallback = product ? sellingPrice(product, selected || undefined) : Math.max(0, Number(bundle?.priceEgp) || 0);
+    const priceEgp = Math.max(0, Math.round(Number(line.priceEgp ?? fallback) || 0));
+    if (!priceEgp) continue;
     items.push({
       slug,
       name: product?.name || bundle?.name || slug,

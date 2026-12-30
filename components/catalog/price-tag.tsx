@@ -1,22 +1,24 @@
 "use client";
 
-import { discountPercentOf, sellingPrice, type Product } from "@/lib/products";
+import { discountPercentOf, optionListPrice, sellingPrice, type Product } from "@/lib/products";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function PriceTag({
   product,
+  choice,
   className,
   size = "md",
 }: {
-  product: Pick<Product, "priceEgp" | "discounted" | "saleEgp" | "discountPercent">;
+  product: Product;
+  choice?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
 }) {
   const { formatPrice } = useI18n();
-  const list = Math.max(0, Number(product.priceEgp) || 0);
-  const sale = sellingPrice(product);
-  const percent = discountPercentOf(product);
+  const list = optionListPrice(product, choice);
+  const sale = sellingPrice(product, choice);
+  const percent = discountPercentOf(product, choice);
   const priceClass = size === "lg" ? "text-xl sm:text-2xl" : size === "sm" ? "text-xs sm:text-sm" : "text-sm";
 
   if (!percent) {

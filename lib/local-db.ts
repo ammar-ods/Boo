@@ -85,6 +85,7 @@ type SafeZonePayload = Product["safe_zone_bounds"] & {
   optionLabel?: { ar?: string; en?: string };
   optionChoices?: string[];
   optionImages?: Record<string, string>;
+  optionPrices?: Record<string, number>;
 };
 
 function parseViews(
@@ -216,6 +217,14 @@ function rowToProduct(row: Record<string, unknown>): Product {
             Object.entries(bounds.optionImages).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
           )
         : undefined,
+    optionPrices:
+      bounds.optionPrices && typeof bounds.optionPrices === "object"
+        ? Object.fromEntries(
+            Object.entries(bounds.optionPrices)
+              .map(([key, value]) => [key, Math.round(Number(value))] as const)
+              .filter((entry) => Number.isFinite(entry[1]) && entry[1] > 0),
+          )
+        : undefined,
     defaultMaterial: String(row.default_material ?? bounds.defaultMaterial ?? materials?.[0] ?? ""),
     canvasWidth: Number(row.canvas_width ?? bounds.canvasWidth ?? 800),
     canvasHeight: Number(row.canvas_height ?? bounds.canvasHeight ?? 800),
@@ -266,6 +275,7 @@ function productToRow(product: Product) {
     optionLabel: product.optionLabel,
     optionChoices: product.optionChoices,
     optionImages: product.optionImages,
+    optionPrices: product.optionPrices,
     defaultMaterial: product.defaultMaterial,
     canvasWidth: product.canvasWidth,
     canvasHeight: product.canvasHeight,

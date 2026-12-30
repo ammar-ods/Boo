@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCatalog, getSite } from "@/lib/local-db";
-import { normalizeCategoryId, productThumbnail, sellingPrice } from "@/lib/products";
+import { normalizeCategoryId, optionListPrice, productThumbnail, sellingPrice } from "@/lib/products";
 import { pick } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -88,8 +88,8 @@ export default async function AdminProductsPage({
                   <h2 className="font-heading text-xl">{product.name}</h2>
                   <p className="mt-1 text-sm text-oxford">
                     {product.discounted && (product.saleEgp || product.discountPercent)
-                      ? `${sellingPrice(product)} EGP · was ${product.priceEgp}`
-                      : `${product.priceEgp || 100} EGP`}
+                      ? `${sellingPrice(product)} EGP · was ${optionListPrice(product)}`
+                      : `${sellingPrice(product) || product.priceEgp || 100} EGP`}
                   </p>
                   {product.archived ? <p className="text-xs text-boo-orange">Hidden from shop</p> : null}
                 </div>

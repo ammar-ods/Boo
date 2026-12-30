@@ -33,6 +33,7 @@ export type Product = {
   optionLabel?: { ar: string; en: string };
   optionChoices?: string[];
   optionImages?: Record<string, string>;
+  optionPrices?: Record<string, number>;
   defaultMaterial: string;
   canvasWidth: number;
   canvasHeight: number;
@@ -146,19 +147,54 @@ export function normalizeCategoryId(value: string | undefined) {
     .slice(0, 48);
 }
 
-export function sellingPrice(product: Pick<Product, "priceEgp" | "discounted" | "saleEgp" | "discountPercent">) {
-  const list = Math.max(0, Number(product.priceEgp) || 0);
+type PricedProduct = Pick<
+  Product,
+  | "priceEgp"
+  | "discounted"
+  | "saleEgp"
+  | "discountPercent"
+  | "optionPrices"
+  | "optionChoices"
+  | "optionLabel"
+  | "colors"
+  | "materials"
+  | "defaultMaterial"
+>;
+
+export function defaultOption(product: PricedProduct) {
+  const choices = productOptions(product as Product).choices;
+  const preferred = product.defaultMaterial?.trim();
+  if (preferred && choices.includes(preferred)) return preferred;
+  return choices[0] || "";
+}
+
+export function optionListPrice(product: PricedProduct, choice?: string) {
+  const fallback = Math.max(0, Math.round(Number(product.priceEgp) || 0));
+  const selected = (choice ?? defaultOption(product)).trim();
+  if (!selected) return fallback;
+  const raw = product.optionPrices?.[selected];
+  const specific = Number(raw);
+  if (raw == null || !Number.isFinite(specific) || specific <= 0) return fallback;
+  return Math.round(specific);
+}
+
+export function sellingPrice(product: PricedProduct, choice?: string) {
+  const list = optionListPrice(product, choice);
   if (!product.discounted) return list;
-  const sale = Number(product.saleEgp);
-  if (sale > 0 && sale < list) return Math.round(sale);
   const percent = Number(product.discountPercent);
   if (percent > 0 && percent < 100) return Math.max(0, Math.round(list * (1 - percent / 100)));
+  const base = Math.max(0, Number(product.priceEgp) || 0);
+  const sale = Number(product.saleEgp);
+  if (sale > 0 && sale < base && list === base) return Math.round(sale);
+  if (sale > 0 && sale < base && base > 0) {
+    return Math.max(0, Math.round(list * (1 - (base - sale) / base)));
+  }
   return list;
 }
 
-export function discountPercentOf(product: Pick<Product, "priceEgp" | "discounted" | "saleEgp" | "discountPercent">) {
-  const list = Math.max(0, Number(product.priceEgp) || 0);
-  const sale = sellingPrice(product);
+export function discountPercentOf(product: PricedProduct, choice?: string) {
+  const list = optionListPrice(product, choice);
+  const sale = sellingPrice(product, choice);
   if (!product.discounted || !list || sale >= list) return 0;
   return Math.min(99, Math.round((1 - sale / list) * 100));
 }

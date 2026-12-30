@@ -10,8 +10,10 @@ import {
   localizedName,
   localizedTagline,
   normalizeCategoryId,
+  defaultOption,
   optionSwatch,
   productOptions,
+  optionListPrice,
   productThumbnail,
   sellingPrice,
   type Product,
@@ -155,19 +157,20 @@ export function ProductCard({
     event.preventDefault();
     event.stopPropagation();
     pulse();
-    if (customizable) {
+    if (customizable || options.choices.length > 1) {
       startRouteLoading();
       router.push(`/product/${product.slug}`);
       return;
     }
+    const choice = defaultOption(product);
     addItem({
       slug: product.slug,
       name: product.name,
       nameAr: product.nameAr,
       image,
-      color: options.choices[0] || product.defaultMaterial || "",
+      color: choice,
       quantity: 1,
-      priceEgp: sellingPrice(product) || 100,
+      priceEgp: sellingPrice(product, choice) || optionListPrice(product, choice) || 100,
       kind: "product",
     });
     revealCartAfterPause(t("addedSuccess"));

@@ -16,6 +16,8 @@ import {
   localizedName,
   localizedChoice,
   normalizeCategoryId,
+  defaultOption,
+  optionListPrice,
   optionPreview,
   productOptions,
   productAllowsImage,
@@ -44,7 +46,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
   const addItem = useCart((s) => s.addItem);
   const options = productOptions(product);
   const colors = options.choices;
-  const [material, setMaterial] = useState(colors[0] || "");
+  const [material, setMaterial] = useState(defaultOption(product));
   const [quantity, setQuantity] = useState(1);
   const [printText, setPrintText] = useState("");
   const [printFile, setPrintFile] = useState<File | null>(null);
@@ -67,8 +69,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
   const specs = productSpecPoints(product, locale);
 
   useEffect(() => {
-    const next = productOptions(product).choices;
-    setMaterial(next[0] || "");
+    setMaterial(defaultOption(product));
     setQuantity(1);
     setPrintText("");
     setPrintFile(null);
@@ -85,15 +86,16 @@ export function ProductWorkspace({ product }: { product: Product }) {
       const uploads = printFile
         ? [{ name: printFile.name, url: await storeOrderAsset(printFile) }]
         : [];
+      const selected = material || defaultOption(product);
       const images = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
       addItem({
         slug: product.slug,
         name: product.name,
         nameAr: product.nameAr,
         image: images[0] || productThumbnail(product),
-        color: material || colors[0],
+        color: selected,
         quantity,
-        priceEgp: sellingPrice(product) || 100,
+        priceEgp: sellingPrice(product, selected) || optionListPrice(product, selected) || 100,
         kind: "product",
         custom: Boolean(askDimensions || text || uploads.length),
         dimensions,
@@ -122,9 +124,11 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
   const category = site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category));
   const categoryLabel = pick(category?.label, locale) || localizedChoice(product.category, locale);
-  const sale = sellingPrice(product) || 100;
-  const listPrice = Math.max(0, Number(product.priceEgp) || 0);
+  const selected = material || defaultOption(product);
+  const sale = sellingPrice(product, selected) || optionListPrice(product, selected) || 100;
+  const listPrice = optionListPrice(product, selected);
   const saved = product.discounted && listPrice > sale ? listPrice - sale : 0;
+  const optionPricesDiffer = new Set(colors.map((color) => sellingPrice(product, color))).size > 1;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
@@ -158,10 +162,11 @@ export function ProductWorkspace({ product }: { product: Product }) {
       </div>
       <div className={`order-2 min-w-0 lg:col-start-2 lg:row-span-2 ${step === "checkout" ? "hidden" : ""}`}>
         <ProductPhotoGallery
-          key={material || colors[0]}
+          key={selected}
           images={photos}
           name={localizedName(product, locale)}
           product={product}
+          choice={selected}
         />
       </div>
 
@@ -183,38 +188,48 @@ export function ProductWorkspace({ product }: { product: Product }) {
           </div>
         ) : (
           <div key="product" className="panel-swap-in">
-            {customizable && colors.length ? (
-            <div>
-              {story ? <p className="mb-5 whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
-              <p className="mb-4 hidden items-center gap-2 font-heading text-lg text-oxford lg:flex">
-                {locale === "ar" ? "تخصيص هديتك" : "Personalize your gift"}
-              </p>
-              <p className="mb-3 text-sm font-medium lg:text-[15px]">{locale === "ar" ? options.label.ar : options.label.en}</p>
-              <div className="flex flex-wrap gap-2">
-                {colors.map((color) => {
-                  const photo = optionPreview(product, color);
-                  const active = (material || colors[0]) === color;
-                  return (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setMaterial(color)}
-                      className={`inline-flex items-center gap-2 rounded-full border-2 py-1.5 ps-1.5 pe-4 text-sm lg:py-2 lg:text-base ${
-                        active ? "border-oxford bg-oxford text-white" : "border-oxford/15 bg-white"
-                      }`}
-                    >
-                      {photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={photo} alt="" className="size-8 rounded-full object-cover" />
-                      ) : null}
-                      {localizedChoice(color, locale)}
-                    </button>
-                  );
-                })}
+            {colors.length ? (
+              <div className="mb-5">
+                <p className="mb-3 text-sm font-medium lg:text-[15px]">
+                  {locale === "ar" ? options.label.ar : options.label.en}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {colors.map((color) => {
+                    const photo = optionPreview(product, color);
+                    const active = selected === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setMaterial(color)}
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 py-1.5 text-sm lg:py-2 lg:text-base ${
+                          photo ? "ps-1.5 pe-4" : "px-4"
+                        } ${active ? "border-oxford bg-oxford text-white" : "border-oxford/15 bg-white text-oxford"}`}
+                      >
+                        {photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={photo} alt="" className="size-8 rounded-full object-cover" />
+                        ) : null}
+                        <span>{localizedChoice(color, locale)}</span>
+                        {optionPricesDiffer ? (
+                          <span className={active ? "text-white/80" : "text-oxford/55"}>{formatPrice(sellingPrice(product, color))}</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : null}
+            {customizable ? (
+              <div>
+                {story ? <p className="mb-5 whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p> : null}
+                <p className="mb-4 hidden items-center gap-2 font-heading text-lg text-oxford lg:flex">
+                  {locale === "ar" ? "تخصيص هديتك" : "Personalize your gift"}
+                </p>
+              </div>
             ) : story ? (
-              <p className="whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p>
+              <p className="mb-5 whitespace-pre-wrap text-[15px] leading-7 text-oxford/80">{story}</p>
             ) : null}
 
             <div className="mt-5 lg:hidden">
@@ -359,7 +374,17 @@ export function ProductWorkspace({ product }: { product: Product }) {
 
 const PHOTO_SLIDE_MS = 520;
 
-function ProductPhotoGallery({ images, name, product }: { images: string[]; name: string; product: Product }) {
+function ProductPhotoGallery({
+  images,
+  name,
+  product,
+  choice,
+}: {
+  images: string[];
+  name: string;
+  product: Product;
+  choice?: string;
+}) {
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -520,7 +545,7 @@ function ProductPhotoGallery({ images, name, product }: { images: string[]; name
       ) : null}
       <div dir="ltr" className="flex items-center justify-between gap-3 lg:hidden">
         <div className="shrink-0 rounded-2xl bg-[#FBF5E6] px-3 py-2">
-          <PriceTag product={product} size="lg" />
+          <PriceTag product={product} choice={choice} size="lg" />
         </div>
         {images.length > 1 ? (
           <div className="flex min-w-0 flex-1 justify-end gap-2 overflow-x-auto pb-1">

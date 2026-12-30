@@ -3,7 +3,7 @@ import { getBundles, getCatalogProduct, persistOrderMedia, saveOrder, getSite } 
 import { cartBreakdown, matchPromo } from "@/lib/commerce";
 import { persistCustomerUpload } from "@/lib/customer-upload";
 import { FORM_LIMITS, textTooLong } from "@/lib/form-limits";
-import { productThumbnail, sellingPrice } from "@/lib/products";
+import { defaultOption, productOptions, productThumbnail, sellingPrice } from "@/lib/products";
 
 type CheckoutItem = {
   slug: string;
@@ -54,13 +54,20 @@ export async function POST(request: Request) {
       }
       const product = item.slug ? await getCatalogProduct(item.slug) : undefined;
       const bundle = bundles.find((row) => row.slug === item.slug);
-      const priceEgp = product && !product.archived ? sellingPrice(product) : bundle ? Math.max(0, Number(bundle.priceEgp) || 0) : 0;
+      const choices = product ? productOptions(product).choices : [];
+      const selected = product
+        ? choices.includes(item.color)
+          ? item.color
+          : defaultOption(product)
+        : "";
+      const priceEgp = product && !product.archived ? sellingPrice(product, selected || undefined) : bundle ? Math.max(0, Number(bundle.priceEgp) || 0) : 0;
       if (!priceEgp) {
         return NextResponse.json({ error: "A cart item is no longer available" }, { status: 400 });
       }
       items.push({
         ...item,
         quantity,
+        color: product ? selected : item.color,
         priceEgp,
         name: product?.name || bundle?.name || item.name || item.slug,
         gift: false,

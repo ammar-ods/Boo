@@ -598,6 +598,7 @@ function OptionEditor({ product }: { product?: Product }) {
   const initial = source.filter(Boolean).map((label) => ({
     id: `opt-${label}-${Math.random().toString(36).slice(2, 6)}`,
     label,
+    price: String(product?.optionPrices?.[label] || product?.priceEgp || 100),
     image: product?.optionImages?.[label] || "",
     preview: product?.optionImages?.[label] || "",
   }));
@@ -609,8 +610,9 @@ function OptionEditor({ product }: { product?: Product }) {
     <div className="space-y-3">
       <p className="text-sm font-medium text-oxford">Customer option</p>
       <p className="text-xs text-muted-foreground">
-        Optional. If you remove every choice, the product page will not show an option.
+        Optional. A photo is optional too — the choice still appears for customers. The first choice is selected by default, and each choice can have its own price.
       </p>
+      <input type="hidden" name="optionCount" value={rows.length} />
       <div className="flex flex-wrap gap-2">
         {[
           { en: "Color", ar: "اللون" },
@@ -657,20 +659,20 @@ function OptionEditor({ product }: { product?: Product }) {
       </div>
       <div className="space-y-3">
         {rows.map((row, index) => (
-          <div key={row.id} className="flex items-center gap-3 rounded-2xl bg-cream p-2 ring-1 ring-oxford/8">
+          <div key={row.id} className="grid gap-2 rounded-2xl bg-cream p-2 ring-1 ring-oxford/8 sm:grid-cols-[4rem_1fr_7rem_auto] sm:items-center">
             <label className="relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-white ring-1 ring-oxford/10">
               {row.preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={row.preview} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span className="grid h-full place-items-center px-1 text-center text-[10px] text-muted-foreground">
-                  Photo
+                  Photo optional
                 </span>
               )}
-              <input type="hidden" name="optionImageExisting" value={row.image} />
+              <input type="hidden" name={`optionImageExisting_${index}`} value={row.image} />
               <input
                 type="file"
-                name="optionImage"
+                name={`optionImage_${index}`}
                 accept="image/*"
                 className="absolute inset-0 cursor-pointer opacity-0"
                 onChange={(event) => {
@@ -682,14 +684,28 @@ function OptionEditor({ product }: { product?: Product }) {
               />
             </label>
             <input
-              name="optionChoice"
+              name={`optionChoice_${index}`}
               value={row.label}
               onChange={(event) =>
                 setRows((current) => current.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))
               }
               placeholder="White"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-white px-2.5 text-sm"
+              className="h-9 min-w-0 rounded-lg border border-input bg-white px-2.5 text-sm"
             />
+            <label className="block text-xs text-muted-foreground">
+              Price (EGP)
+              <input
+                name={`optionPrice_${index}`}
+                type="number"
+                min={1}
+                step="1"
+                value={row.price}
+                onChange={(event) =>
+                  setRows((current) => current.map((item, i) => (i === index ? { ...item, price: event.target.value } : item)))
+                }
+                className="mt-1 h-9 w-full rounded-lg border border-input bg-white px-2.5 text-sm text-oxford"
+              />
+            </label>
             <button
               type="button"
               className="text-xs text-red-700"
@@ -702,9 +718,12 @@ function OptionEditor({ product }: { product?: Product }) {
         <button
           type="button"
           className="h-9 rounded-full bg-oxford px-4 text-sm font-heading text-white"
-          onClick={() =>
-            setRows((current) => [...current, { id: `opt-${Date.now()}`, label: "", image: "", preview: "" }])
-          }
+          onClick={() => {
+            const field = document.querySelector<HTMLInputElement>('input[name="priceEgp"]');
+            const currentPrice = Math.round(Number(field?.value));
+            const price = Number.isFinite(currentPrice) && currentPrice > 0 ? String(currentPrice) : String(product?.priceEgp || 100);
+            setRows((current) => [...current, { id: `opt-${Date.now()}`, label: "", price, image: "", preview: "" }]);
+          }}
         >
           Add choice
         </button>

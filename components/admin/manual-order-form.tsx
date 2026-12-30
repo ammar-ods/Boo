@@ -10,6 +10,7 @@ type CatalogChoice = {
   priceEgp: number;
   image: string;
   options: string[];
+  optionPrices?: Record<string, number>;
   askDimensions: boolean;
   kind: "product" | "bundle";
 };
@@ -52,7 +53,7 @@ function emptyLine(catalog: CatalogChoice[]): Line {
     slug: first?.slug || "",
     quantity: 1,
     color: first?.options[0] || "",
-    priceEgp: first?.priceEgp || 0,
+    priceEgp: first?.optionPrices?.[first.options[0] || ""] || first?.priceEgp || 0,
     printText: "",
     length: "",
     width: "",
@@ -98,7 +99,7 @@ export function ManualOrderForm({
     patch(id, {
       slug,
       color: item?.options[0] || "",
-      priceEgp: item?.priceEgp || 0,
+      priceEgp: item?.optionPrices?.[item.options[0] || ""] || item?.priceEgp || 0,
     });
   }
 
@@ -202,7 +203,13 @@ export function ManualOrderForm({
                   Option
                   <select
                     value={line.color}
-                    onChange={(event) => patch(line.id, { color: event.target.value })}
+                    onChange={(event) => {
+                      const color = event.target.value;
+                      patch(line.id, {
+                        color,
+                        priceEgp: item?.optionPrices?.[color] || item?.priceEgp || line.priceEgp,
+                      });
+                    }}
                     className="mt-1 h-11 w-full rounded-full border border-input bg-white px-4 text-sm"
                   >
                     {item.options.map((option) => (

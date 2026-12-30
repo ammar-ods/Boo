@@ -22,6 +22,9 @@ export default async function NewOrderPage({
         priceEgp: sellingPrice(product),
         image: productThumbnail(product),
         options: productOptions(product).choices,
+        optionPrices: Object.fromEntries(
+          productOptions(product).choices.map((choice) => [choice, sellingPrice(product, choice)]),
+        ),
         askDimensions: Boolean(product.askDimensions),
         kind: "product" as const,
       })),
