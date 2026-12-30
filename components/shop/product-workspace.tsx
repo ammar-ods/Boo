@@ -18,7 +18,6 @@ import {
   normalizeCategoryId,
   defaultOption,
   optionListPrice,
-  optionPreview,
   productOptions,
   productAllowsImage,
   productAllowsText,
@@ -55,12 +54,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
   const [dimLength, setDimLength] = useState("");
   const [dimWidth, setDimWidth] = useState("");
   const detailsRef = useRef<HTMLDivElement>(null);
-  const choiceImage = optionPreview(product, material || colors[0]);
-  const gallery = (() => {
-    const photos = productGallery(product);
-    if (choiceImage) return [choiceImage, ...photos.filter((src) => src !== choiceImage)];
-    return photos;
-  })();
+  const gallery = productGallery(product);
   const allowImage = productAllowsImage(product);
   const allowText = productAllowsText(product);
   const askDimensions = productAsksDimensions(product);
@@ -87,7 +81,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
         ? [{ name: printFile.name, url: await storeOrderAsset(printFile) }]
         : [];
       const selected = material || defaultOption(product);
-      const images = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
+      const images = gallery.length ? gallery : [productThumbnail(product)].filter(Boolean);
       addItem({
         slug: product.slug,
         name: product.name,
@@ -120,7 +114,7 @@ export function ProductWorkspace({ product }: { product: Product }) {
     }
   }
 
-  const photos = gallery.length ? gallery : [choiceImage || productThumbnail(product)].filter(Boolean);
+  const photos = gallery.length ? gallery : [productThumbnail(product)].filter(Boolean);
 
   const category = site.chrome.catalogSections?.find((item) => item.id === normalizeCategoryId(product.category));
   const categoryLabel = pick(category?.label, locale) || localizedChoice(product.category, locale);
@@ -162,7 +156,6 @@ export function ProductWorkspace({ product }: { product: Product }) {
       </div>
       <div className={`order-2 min-w-0 lg:col-start-2 lg:row-span-2 ${step === "checkout" ? "hidden" : ""}`}>
         <ProductPhotoGallery
-          key={selected}
           images={photos}
           name={localizedName(product, locale)}
           product={product}
@@ -195,7 +188,6 @@ export function ProductWorkspace({ product }: { product: Product }) {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {colors.map((color) => {
-                    const photo = optionPreview(product, color);
                     const active = selected === color;
                     return (
                       <button
@@ -203,14 +195,10 @@ export function ProductWorkspace({ product }: { product: Product }) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setMaterial(color)}
-                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 py-1.5 text-sm lg:py-2 lg:text-base ${
-                          photo ? "ps-1.5 pe-4" : "px-4"
-                        } ${active ? "border-oxford bg-oxford text-white" : "border-oxford/15 bg-white text-oxford"}`}
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm lg:py-2 lg:text-base ${
+                          active ? "border-oxford bg-oxford text-white" : "border-oxford/15 bg-white text-oxford"
+                        }`}
                       >
-                        {photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={photo} alt="" className="size-8 rounded-full object-cover" />
-                        ) : null}
                         <span>{localizedChoice(color, locale)}</span>
                         {optionPricesDiffer ? (
                           <span className={active ? "text-white/80" : "text-oxford/55"}>{formatPrice(sellingPrice(product, color))}</span>
